@@ -1,5 +1,4 @@
 <script setup>
-import { rooms, totalRooms } from '../../data/rooms'
-import { DoorOpen } from 'lucide-vue-next'
+import { rooms } from '../../data/rooms'
 </script>
-<template><section id="salles" aria-labelledby="rooms-title" class="space-y-4"><div class="flex flex-wrap justify-between gap-2"><h2 id="rooms-title" class="text-xl font-semibold">Les salles</h2><span class="text-sm text-slate-600">{{ totalRooms }} salles prévues</span></div><div class="grid grid-cols-2 sm:grid-cols-5 gap-3"><div v-for="room in rooms" :key="room.id" class="border border-stone-200 rounded-lg p-4 text-center bg-white"><DoorOpen class="mx-auto text-blue-900" aria-hidden="true"/><p class="font-semibold mt-2">{{ room.year }}</p><RouterLink v-if="room.available" :to="room.path">Visiter</RouterLink><span v-else class="text-xs text-slate-600">À venir</span></div></div></section></template>
+<template><nav class="room-navigation" aria-label="Accès direct aux époques"><h2>ACCÈS DIRECT AUX ÉPOQUES</h2><div class="year-links"><RouterLink v-for="room in rooms" :key="room.id" :to="room.path">{{ room.year }}</RouterLink></div></nav></template>

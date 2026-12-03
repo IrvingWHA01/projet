@@ -1,0 +1,1 @@
+<template><section class="shell inner-page"><p class="eyebrow">À PROPOS</p><h1>CHRONOS.</h1><p>Un musée numérique consacré aux relations entre l’humanité et la technologie de 2006 à 2046, réalisé pour la Nuit de l’Info 2026.</p><RouterLink to="/">← Retour à l’accueil</RouterLink></section></template>
