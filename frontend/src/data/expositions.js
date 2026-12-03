@@ -1,31 +1,30 @@
 /**
- * CHRONOS — Expositions 2006–2019
- * --------------------------------
+ * CHRONOS — Toutes les expositions du musée (2006–2046)
+ * -----------------------------------------------------
  * Une exposition = un objet. Les salles y font référence par leur `id`.
  *
  * Format d’une exposition :
  *   id            Identifiant unique : 'nom-annee', minuscules, sans espaces ni accents.
  *                 C’est aussi le nom du fichier image.
  *   annee         Année de l’exposition (nombre).
- *   date          Date précise affichée au visiteur.
- *   titre         Nom de l’objet.
+ *   date          Date précise affichée au visiteur (ou l’année seule).
+ *   titre         Nom de l’objet ou de l’événement.
  *   categorie     Domaine : Jeux, Communication, Science, Fabrication, Énergie,
- *                 Intelligence artificielle, Médecine, Alimentation, Espace, Robotique.
+ *                 Intelligence artificielle, Médecine, Alimentation, Espace, Robotique,
+ *                 Transport, Éducation, Travail, Architecture, Ville.
  *   image         Chemin du PNG à fond transparent dans public/images/expositions/.
  *   resume        Une phrase courte, affichée sous le titre dans la salle.
- *   description   Texte complet affiché après le clic.
- *   pourquoi      Pourquoi cet objet mérite sa place au musée.
- *   anecdote      Un fait surprenant à afficher en encadré.
- *   interaction   type    : nom du composant d’interaction (à développer plus tard)
- *                 titre   : nom de l’activité affiché au visiteur
- *                 consigne: ce que le visiteur doit faire
- *   concept       false = invention réelle ; true = concept imaginé par l’équipe (2026+).
+ *   description   Texte complet affiché après le clic (null = à compléter).
+ *   pourquoi      Pourquoi cet objet mérite sa place au musée / son objectif.
+ *   anecdote      Un fait surprenant à afficher en encadré (null = aucune).
+ *   concept       false = réalité ; true = futur imaginé par l’équipe (après 2026).
  *
  * Astuce : dans les textes, utilisez l’apostrophe typographique ’ (et non ')
  * pour ne pas casser les chaînes entre guillemets simples.
  */
 
 export const expositions = [
+  // ───────────────────────── 2006–2019 ─────────────────────────
   {
     id: 'wii-2006',
     annee: 2006,
@@ -40,11 +39,6 @@ export const expositions = [
       'La Wii a fait jouer des familles entières, des grands-parents aux enfants, et s’est vendue à plus de 100 millions d’exemplaires. Sa manette annonce les contrôleurs de réalité virtuelle d’aujourd’hui.',
     anecdote:
       'Certaines maisons de retraite ont organisé de vrais tournois de bowling sur Wii.',
-    interaction: {
-      type: 'swing-bowling',
-      titre: 'Lancez la boule',
-      consigne: 'Balancez la souris (ou inclinez votre téléphone) pour lancer une boule de bowling.'
-    },
     concept: false
   },
   {
@@ -61,11 +55,6 @@ export const expositions = [
       'L’iPhone fixe la forme du smartphone moderne. Presque tous les objets exposés après 2007 ont été photographiés, commandés ou partagés depuis un téléphone de ce type.',
     anecdote:
       'Le premier iPhone ne permettait pas d’installer d’applications : l’App Store n’est arrivé qu’en 2008.',
-    interaction: {
-      type: 'slide-to-unlock',
-      titre: 'Avant / après',
-      consigne: 'Tapez « bonjour » sur un vieux clavier T9, puis faites glisser pour déverrouiller l’iPhone et zoomez sur une carte.'
-    },
     concept: false
   },
   {
@@ -82,11 +71,6 @@ export const expositions = [
       'Le LHC permet d’étudier ce dont l’Univers est fait. En 2012, il confirmera l’existence du boson de Higgs, prédit cinquante ans plus tôt.',
     anecdote:
       'Les aimants du LHC sont plus froids que l’espace intersidéral.',
-    interaction: {
-      type: 'accelerateur',
-      titre: 'Accélérez un proton',
-      consigne: 'Poussez le curseur pour accélérer le proton, regardez le compteur de tours par seconde, puis provoquez une collision.'
-    },
     concept: false
   },
   {
@@ -103,11 +87,6 @@ export const expositions = [
       'Avant elle, l’impression 3D était réservée à l’industrie. Avec la CupCake, elle entre dans les maisons, les écoles et les fablabs.',
     anecdote:
       'Ses utilisateurs imprimaient souvent… des pièces pour améliorer leur propre imprimante.',
-    interaction: {
-      type: 'impression-couches',
-      titre: 'Imprimez couche par couche',
-      consigne: 'Choisissez une figurine et regardez-la se construire ; arrêtez le curseur sur une couche pour voir sa coupe.'
-    },
     concept: false
   },
   {
@@ -124,11 +103,6 @@ export const expositions = [
       'Il prouve que l’énergie solaire peut faire voler un avion jour et nuit. En 2016, son successeur Solar Impulse 2 fera le tour du monde.',
     anecdote:
       'Son envergure est proche de celle d’un grand avion de ligne, mais il pèse à peu près le poids d’une voiture.',
-    interaction: {
-      type: 'cycle-jour-nuit',
-      titre: 'Tenez jusqu’à l’aube',
-      consigne: 'Le jour, prenez de l’altitude et chargez les batteries ; la nuit, planez assez longtemps pour revoir le soleil.'
-    },
     concept: false
   },
   {
@@ -145,11 +119,6 @@ export const expositions = [
       'Pour la première fois, une machine bat des humains dans un jeu où il faut comprendre le langage de tous les jours. C’est une étape vers les assistants IA d’aujourd’hui.',
     anecdote:
       'À une question sur les villes des États-Unis, Watson a répondu « Toronto ».',
-    interaction: {
-      type: 'quiz-watson',
-      titre: 'Affrontez Watson',
-      consigne: 'Répondez aux questions avant la machine, puis découvrez ses trois hypothèses et son niveau de confiance.'
-    },
     concept: false
   },
   {
@@ -166,11 +135,6 @@ export const expositions = [
       'CRISPR rend l’édition des gènes simple, rapide et bon marché. Elle ouvre la voie aux thérapies géniques et vaut aux deux chercheuses le prix Nobel de chimie 2020.',
     anecdote:
       'Ce système existe naturellement chez les bactéries, qui s’en servent pour se défendre contre les virus.',
-    interaction: {
-      type: 'edition-adn',
-      titre: 'Corrigez le gène',
-      consigne: 'Trouvez l’erreur dans le brin d’ADN, assemblez l’ARN guide correspondant, coupez puis collez la bonne séquence.'
-    },
     concept: false
   },
   {
@@ -187,11 +151,6 @@ export const expositions = [
       'C’est la preuve que la viande peut être produite sans élevage. Une piste pour nourrir la planète avec moins d’eau, de terres et d’émissions.',
     anecdote:
       'Ce steak a coûté environ 250 000 €. Les goûteurs l’ont trouvé proche de la viande, mais un peu sec.',
-    interaction: {
-      type: 'culture-cellules',
-      titre: 'Faites pousser votre steak',
-      consigne: 'Cliquez pour faire se diviser les cellules et comparez les ressources utilisées avec celles d’un steak d’élevage.'
-    },
     concept: false
   },
   {
@@ -208,11 +167,6 @@ export const expositions = [
       'Jamais l’humanité ne s’était posée sur une comète. Les données de Philae et Rosetta aident à comprendre l’origine du Système solaire.',
     anecdote:
       'La gravité de la comète est si faible qu’un simple saut aurait suffi pour s’en échapper.',
-    interaction: {
-      type: 'atterrissage-comete',
-      titre: 'Posez Philae',
-      consigne: 'Posez l’atterrisseur en douceur : le moindre choc le renvoie dans l’espace, et vos ordres arrivent avec du retard.'
-    },
     concept: false
   },
   {
@@ -229,11 +183,6 @@ export const expositions = [
       'Jusque-là, les fusées étaient jetées après chaque vol, comme un avion qu’on détruirait après un seul trajet. Cet atterrissage ouvre l’ère des fusées réutilisables.',
     anecdote:
       'Le premier étage mesure environ 40 mètres de haut et se pose sur quatre pieds déployés au dernier moment.',
-    interaction: {
-      type: 'atterrissage-fusee',
-      titre: 'Faites atterrir la fusée',
-      consigne: 'Contrôlez la poussée et l’inclinaison pour poser l’étage sur la plateforme avant d’être à court de carburant.'
-    },
     concept: false
   },
   {
@@ -250,11 +199,6 @@ export const expositions = [
       'AlphaGo a appris en jouant contre lui-même et a inventé des coups qu’aucun humain n’avait imaginés. C’est un tournant pour l’IA qui apprend seule.',
     anecdote:
       'Son célèbre « coup 37 » a d’abord été pris pour une erreur par les experts, avant d’être qualifié de génial.',
-    interaction: {
-      type: 'coup-37',
-      titre: 'Trouvez le coup 37',
-      consigne: 'Sur la vraie position de la deuxième partie, posez votre pierre, puis découvrez le coup choisi par AlphaGo.'
-    },
     concept: false
   },
   {
@@ -271,11 +215,6 @@ export const expositions = [
       'Le médicament est fabriqué à partir des propres cellules du malade. C’est le début d’une médecine personnalisée qui sauve des patients jusque-là sans espoir.',
     anecdote:
       'Emily Whitehead, première enfant traitée par cette méthode en 2012, est aujourd’hui toujours guérie.',
-    interaction: {
-      type: 'chasse-cellules',
-      titre: 'Armez un lymphocyte',
-      consigne: 'Ajoutez le récepteur au lymphocyte T, relâchez-le dans le sang et laissez-le trouver les cellules cancéreuses.'
-    },
     concept: false
   },
   {
@@ -292,11 +231,6 @@ export const expositions = [
       'Les robots cessent d’être lents et maladroits. Atlas annonce les robots capables d’évoluer dans nos rues, nos usines et nos maisons.',
     anecdote:
       'Les vidéos d’Atlas sont si impressionnantes que beaucoup d’internautes ont cru à des images de synthèse.',
-    interaction: {
-      type: 'parcours-robot',
-      titre: 'Programmez le parcours',
-      consigne: 'Assemblez des blocs « pas », « saut » et « virage » pour faire traverser le parcours d’obstacles à Atlas.'
-    },
     concept: false
   },
   {
@@ -313,11 +247,190 @@ export const expositions = [
       'Les trous noirs étaient prédits par la théorie d’Einstein, mais personne ne les avait jamais vus. Cette image est devenue l’une des plus célèbres de la science.',
     anecdote:
       'Les données étaient si volumineuses qu’on a transporté les disques durs en avion plutôt que par Internet.',
-    interaction: {
-      type: 'telescopes',
-      titre: 'Allumez les télescopes',
-      consigne: 'Activez un à un les télescopes sur le globe et regardez la tache floue devenir un anneau de feu.'
-    },
     concept: false
+  },
+
+  // ───────────────────────── 2020–2034 ─────────────────────────
+  {
+    id: 'teletravail-2020',
+    annee: 2020,
+    date: '2020',
+    titre: 'Le télétravail devient normal',
+    categorie: 'Travail',
+    image: '/images/expositions/teletravail-2020.png',
+    resume: 'Avec le Covid, des millions de personnes travaillent et étudient de chez elles par visioconférence.',
+    description: null,
+    pourquoi: 'Continuer à vivre normalement à distance.',
+    anecdote: null,
+    concept: false
+  },
+  {
+    id: '5g-2021',
+    annee: 2021,
+    date: '2021',
+    titre: 'La 5G se déploie',
+    categorie: 'Communication',
+    image: '/images/expositions/5g-2021.png',
+    resume: 'Les réseaux mobiles deviennent beaucoup plus rapides dans les grandes villes.',
+    description: null,
+    pourquoi: 'Connecter plus d’objets et de personnes, plus vite.',
+    anecdote: null,
+    concept: false
+  },
+  {
+    id: 'ia-grand-public-2022',
+    annee: 2022,
+    date: '2022',
+    titre: 'L’IA arrive au grand public',
+    categorie: 'Intelligence artificielle',
+    image: '/images/expositions/ia-grand-public-2022.png',
+    resume: 'Les chatbots et les générateurs d’images deviennent accessibles à tout le monde.',
+    description: null,
+    pourquoi: 'Donner à chacun un assistant pour écrire et créer.',
+    anecdote: null,
+    concept: false
+  },
+  {
+    id: 'ia-ecole-2023',
+    annee: 2023,
+    date: '2023',
+    titre: 'L’IA entre à l’école et au bureau',
+    categorie: 'Éducation',
+    image: '/images/expositions/ia-ecole-2023.png',
+    resume: 'Élèves et salariés l’utilisent pour apprendre et travailler, ce qui lance de grands débats.',
+    description: null,
+    pourquoi: 'Gagner du temps, tout en apprenant à bien s’en servir.',
+    anecdote: null,
+    concept: false
+  },
+  {
+    id: 'robotaxi-2025',
+    annee: 2025,
+    date: '2025',
+    titre: 'Les taxis sans conducteur',
+    categorie: 'Transport',
+    image: '/images/expositions/robotaxi-2025.png',
+    resume: 'Des robotaxis circulent dans plusieurs villes du monde.',
+    description: null,
+    pourquoi: 'Rendre les transports plus sûrs et plus accessibles.',
+    anecdote: null,
+    concept: false
+  },
+  {
+    id: 'humanoides-2026',
+    annee: 2026,
+    date: '2026',
+    titre: 'Les robots humanoïdes dans les usines',
+    categorie: 'Robotique',
+    image: '/images/expositions/humanoides-2026.png',
+    resume: 'Des robots à forme humaine commencent à travailler aux côtés des humains.',
+    description: null,
+    pourquoi: 'Aider dans les tâches dures ou répétitives.',
+    anecdote: null,
+    concept: false
+  },
+  {
+    id: 'lunettes-ra-2027',
+    annee: 2027,
+    date: '2027',
+    titre: 'Les lunettes de réalité augmentée',
+    categorie: 'Communication',
+    image: '/images/expositions/lunettes-ra-2027.png',
+    resume: 'Elles commencent à remplacer l’écran du téléphone pour lire, se repérer et traduire.',
+    description: null,
+    pourquoi: 'Voir l’information directement dans le monde réel.',
+    anecdote: null,
+    concept: true
+  },
+  {
+    id: 'drone-livraison-2028',
+    annee: 2028,
+    date: '2028',
+    titre: 'La livraison par drone au quotidien',
+    categorie: 'Transport',
+    image: '/images/expositions/drone-livraison-2028.png',
+    resume: 'Les colis arrivent par les airs dans les villes, en quelques minutes.',
+    description: null,
+    pourquoi: 'Livrer plus vite et réduire le trafic.',
+    anecdote: null,
+    concept: true
+  },
+  {
+    id: 'tuteur-ia-2029',
+    annee: 2029,
+    date: '2029',
+    titre: 'Un tuteur IA pour chaque élève',
+    categorie: 'Éducation',
+    image: '/images/expositions/tuteur-ia-2029.png',
+    resume: 'Chaque élève a un assistant personnel qui s’adapte à son rythme.',
+    description: null,
+    pourquoi: 'Aider chacun à progresser à sa manière.',
+    anecdote: null,
+    concept: true
+  },
+  {
+    id: '6g-2030',
+    annee: 2030,
+    date: '2030',
+    titre: 'La 6G et les écrans transparents',
+    categorie: 'Communication',
+    image: '/images/expositions/6g-2030.png',
+    resume: 'Un réseau ultra rapide et des téléphones en verre transparent apparaissent.',
+    description: null,
+    pourquoi: 'Tout connecter, sans délai et sans limite.',
+    anecdote: null,
+    concept: true
+  },
+  {
+    id: 'puce-memoire-2031',
+    annee: 2031,
+    date: '2031',
+    titre: 'Les premières puces de mémoire',
+    categorie: 'Médecine',
+    image: '/images/expositions/puce-memoire-2031.png',
+    resume: 'Des interfaces cerveau-machine permettent de stocker et retrouver des souvenirs.',
+    description: null,
+    pourquoi: 'Aider la mémoire, au prix de grands débats éthiques.',
+    anecdote: null,
+    concept: true
+  },
+  {
+    id: 'ia-smartphone-2032',
+    annee: 2032,
+    date: '2032',
+    titre: 'L’IA s’installe dans les smartphones',
+    categorie: 'Intelligence artificielle',
+    image: '/images/expositions/ia-smartphone-2032.png',
+    resume: 'Les assistants intelligents sont intégrés directement dans les téléphones.',
+    description: null,
+    pourquoi: 'Avoir une aide à portée de main, tout le temps.',
+    anecdote: null,
+    concept: true
+  },
+  {
+    id: 'cite-jardin-2033',
+    annee: 2033,
+    date: '2033',
+    titre: 'La première cité-jardin',
+    categorie: 'Architecture',
+    image: '/images/expositions/cite-jardin-2033.png',
+    resume: 'Des tours végétales flottent au-dessus des nuages, conçues par une IA.',
+    description: null,
+    pourquoi: 'Allier technologie et nature pour la ville de demain.',
+    anecdote: null,
+    concept: true
+  },
+  {
+    id: 'ville-ia-2034',
+    annee: 2034,
+    date: '2034',
+    titre: 'Les villes gérées par IA',
+    categorie: 'Ville',
+    image: '/images/expositions/ville-ia-2034.png',
+    resume: 'Transports, énergie et feux sont pilotés par un réseau intelligent.',
+    description: null,
+    pourquoi: 'Rendre la ville plus fluide et plus économe.',
+    anecdote: null,
+    concept: true
   }
 ]
