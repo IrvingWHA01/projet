@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { anneesDe, etages, expositionsDe, salles } from '../data/salles'
 
@@ -14,7 +14,24 @@ const etage = computed(() => etages.find(e => e.numero === courant.value))
 const sallesEtage = computed(() => salles.filter(s => s.etage === courant.value))
 const etagesDescendants = [...etages].reverse()
 
-function choisir(n) { router.replace({ query: { etage: n } }) }
+// Ascenseur : les portes se ferment, l’étage change, les portes s’ouvrent.
+const portesFermees = ref(false)
+const monte = ref(true)
+const enMouvement = ref(false)
+const reduit = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+let timers = []
+onBeforeUnmount(() => timers.forEach(clearTimeout))
+
+function choisir(n) {
+  if (n === courant.value || enMouvement.value) return
+  monte.value = n > courant.value
+  if (reduit) return router.replace({ query: { etage: n } })
+  enMouvement.value = true
+  portesFermees.value = true
+  timers.push(setTimeout(() => router.replace({ query: { etage: n } }), 650))
+  timers.push(setTimeout(() => { portesFermees.value = false }, 900))
+  timers.push(setTimeout(() => { enMouvement.value = false }, 1500))
+}
 </script>
 
 <template>
@@ -27,7 +44,7 @@ function choisir(n) { router.replace({ query: { etage: n } }) }
       <!-- Panneau de l’ascenseur -->
       <aside class="ascenseur" aria-label="Ascenseur">
         <div class="ecran" aria-live="polite">
-          <span class="fleche" aria-hidden="true">▲</span>
+          <span class="fleche" :class="{ bouge: enMouvement }" aria-hidden="true">{{ monte ? '▲' : '▼' }}</span>
           <span class="numero">{{ courant }}</span>
         </div>
         <div class="boutons">
@@ -45,8 +62,10 @@ function choisir(n) { router.replace({ query: { etage: n } }) }
 
       <!-- Salles de l’étage choisi -->
       <div class="etage">
-        <Transition name="portes" mode="out-in">
-          <div :key="courant">
+        <div class="portes-ascenseur" :class="{ fermees: portesFermees }" aria-hidden="true">
+          <span class="battant gauche" /><span class="battant droite" />
+        </div>
+        <div>
             <p class="eyebrow">ÉTAGE {{ etage.numero }} · {{ etage.annees }}</p>
             <h2>{{ etage.titre }}</h2>
             <div class="salles">
@@ -65,8 +84,7 @@ function choisir(n) { router.replace({ query: { etage: n } }) }
                 <span class="entrer">Entrer →</span>
               </RouterLink>
             </div>
-          </div>
-        </Transition>
+        </div>
       </div>
     </div>
 
@@ -121,9 +139,19 @@ h2 { font-size: clamp(26px, 3.4vw, 40px); font-weight: 900; letter-spacing: -.04
 .entrer { margin-top: 6px; color: #234bd4; font-weight: 700; font-size: 14px; }
 .retour { display: inline-block; margin-top: 40px; color: #234bd4; text-decoration: underline; }
 
-.portes-enter-active, .portes-leave-active { transition: opacity .25s, transform .25s; }
-.portes-enter-from { opacity: 0; transform: translateY(14px); }
-.portes-leave-to { opacity: 0; transform: translateY(-14px); }
+.etage { position: relative; }
+.portes-ascenseur { position: absolute; inset: -12px; z-index: 2; pointer-events: none; overflow: hidden; border-radius: 14px; }
+.battant {
+  position: absolute; top: 0; bottom: 0; width: 50%;
+  background: repeating-linear-gradient(90deg, #c9d0d9 0 2px, #dfe4ea 2px 5px), linear-gradient(#e8ecf0, #b9c2cc);
+  background-blend-mode: multiply; box-shadow: inset 0 0 30px #5b6b8044;
+  transition: transform .6s cubic-bezier(.7, 0, .3, 1);
+}
+.battant.gauche { left: 0; transform: translateX(-101%); border-right: 2px solid #8f9bab; }
+.battant.droite { right: 0; transform: translateX(101%); border-left: 2px solid #8f9bab; }
+.fermees .battant { transform: translateX(0); }
+.fleche.bouge { animation: clignote .4s steps(2) infinite; }
+@keyframes clignote { 50% { opacity: .2; } }
 
 @media (max-width: 760px) {
   .disposition { grid-template-columns: 1fr; }
