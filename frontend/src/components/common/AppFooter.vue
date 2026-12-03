@@ -1,0 +1,1 @@
+<template><footer class="site-footer"><div class="shell footer-inner"><div><RouterLink class="brand" to="/">chronos.</RouterLink><p>Le passé. Le présent. Les futurs possibles.</p></div><div class="footer-meta">NUIT DE L’INFO — 2026<p>© 2026 CHRONOS</p></div></div></footer></template>

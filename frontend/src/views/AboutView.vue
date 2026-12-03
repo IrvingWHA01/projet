@@ -1,1 +1,1 @@
-<template><section class="mx-auto max-w-4xl px-6 py-16"><h1 class="text-4xl font-bold">À propos de CHRONOS</h1><p class="mt-5 text-slate-400">Module à développer par l’équipe.</p></section></template>
+<template><section class="shell inner-page"><p class="eyebrow">À PROPOS</p><h1>CHRONOS.</h1><p>Un musée numérique consacré aux relations entre l’humanité et la technologie de 2006 à 2046, réalisé pour la Nuit de l’Info 2026.</p><RouterLink to="/">← Retour à l’accueil</RouterLink></section></template>
