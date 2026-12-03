@@ -1,0 +1,1 @@
+<template><footer class="bg-slate-900 text-white"><div class="shell flex flex-wrap justify-between gap-3 py-5 text-sm"><span>CHRONOS · 2026</span><span>Musée des technologies · Nuit de l’Info</span></div></footer></template>

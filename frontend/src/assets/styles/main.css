@@ -1,6 +1,6 @@
 @import "tailwindcss";
-@theme { --color-chronos-bg: #080f1e; --color-chronos-panel: #152238; --color-chronos-accent: #38bdf8; }
-:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #080f1e; color: #e2e8f0; }
-body { margin: 0; min-width: 320px; }
-a:focus-visible, button:focus-visible { outline: 3px solid #38bdf8; outline-offset: 4px; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; scroll-behavior: auto !important; } }
+:root { font-family: system-ui, sans-serif; color: #18243b; background: #faf9f6; }
+body { margin: 0; }
+.shell { width: min(1120px, 92%); margin-inline: auto; }
+.entrance { min-height: 340px; background: #eeeae2; color: #183c91; padding: 2rem; text-align: center; }
+a:focus-visible, button:focus-visible { outline: 3px solid #2563eb; outline-offset: 4px; }

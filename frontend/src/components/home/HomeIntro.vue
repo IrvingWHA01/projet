@@ -1,0 +1,1 @@
+<template><section class="text-center space-y-3"><p class="text-sm tracking-widest text-blue-900">2006 — 2046</p><h1 class="text-4xl md:text-5xl font-semibold">Quarante ans qui changent le monde.</h1><p class="text-slate-600">Explorez le passé, comprenez le présent et imaginez le futur.</p></section></template>

@@ -1,12 +1,4 @@
 import { createRouter, createWebHistory } from 'vue-router'
-const routes = [
- { path: '/', component: () => import('../views/HomeView.vue') },
- { path: '/timeline', component: () => import('../views/TimelineView.vue') },
- { path: '/era/:year', component: () => import('../views/EraView.vue') },
- { path: '/museum', component: () => import('../views/MuseumView.vue') },
- { path: '/casino', component: () => import('../views/CasinoView.vue') },
- { path: '/maze', component: () => import('../views/MazeView.vue') },
- { path: '/about', component: () => import('../views/AboutView.vue') },
- { path: '/:pathMatch(.*)*', redirect: '/' }
-]
-export default createRouter({ history: createWebHistory(), routes, scrollBehavior: () => ({ top: 0 }) })
+import MainLayout from '../layouts/MainLayout.vue'
+import HomeView from '../views/HomeView.vue'
+export default createRouter({ history: createWebHistory(), routes: [{ path: '/', component: MainLayout, children: [{ path: '', name: 'home', component: HomeView }] }] })

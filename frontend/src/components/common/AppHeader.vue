@@ -1,0 +1,1 @@
+<template><header class="border-b border-stone-200"><nav aria-label="Navigation principale" class="shell flex flex-wrap items-center justify-between gap-4 py-5"><RouterLink to="/" class="font-bold tracking-widest text-blue-900">CHRONOS</RouterLink><div class="flex gap-6"><RouterLink to="/">Accueil</RouterLink><a href="#salles">Les salles</a></div></nav></header></template>
