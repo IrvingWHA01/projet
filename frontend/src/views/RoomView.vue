@@ -4,11 +4,12 @@
  * La 3D est dans src/three/MuseeScene.js ; ici : la barre du haut,
  * les cartels HTML accrochés aux objets, et la fiche détaillée.
  */
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowLeft, ArrowRight, Maximize2, Minimize2, X } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRight, ArrowUpRight, Maximize2, Minimize2, X } from 'lucide-vue-next'
 import FicheExposition from '../components/museum/FicheExposition.vue'
-import { anneesDe, expositionsDe, salleParId, salles } from '../data/salles'
+import { anneesDe, etages, expositionsDe, salleParId, salles } from '../data/salles'
+import { activiteDeLaSalle } from '../data/activites'
 import { MuseeScene } from '../three/MuseeScene'
 
 const props = defineProps({ id: String })
@@ -20,6 +21,8 @@ const precedente = salles[index - 1] ?? null
 const suivante = salles[index + 1] ?? null
 const expos = salle ? expositionsDe(salle) : []
 const hall = { path: '/museum', query: { etage: salle?.etage } }
+// Expérience interactive de l’étage, si elle se trouve dans cette salle
+const experience = salle ? activiteDeLaSalle(salle) : null
 
 // Cartels des passages
 const portes = [
@@ -32,6 +35,9 @@ const charge = ref(false)
 const voile = ref(true)
 const aide = ref(true)
 const ouverte = ref(null)
+const modeFiche = ref('fiche')     // 'fiche' ou 'activite'
+const info = ref(null)
+const plaqueGauche = ref(null)    // aligne la plaque sous le titre de la salle
 const survol = ref(null)
 const pleinEcran = ref(false)
 const peutPleinEcran = typeof document !== 'undefined' && !!document.documentElement.requestFullscreen
@@ -64,7 +70,8 @@ function aller(cible) {
   plus(() => router.push(chemin), reduit ? 0 : 400)
 }
 
-function ouvrir(expo) {
+function ouvrir(expo, mode = 'fiche') {
+  modeFiche.value = mode
   ouverte.value = expo
   survol.value = null
   if (scene) scene.pause = true
@@ -80,16 +87,29 @@ function basculerPleinEcran() {
 }
 const majPleinEcran = () => { pleinEcran.value = !!document.fullscreenElement }
 
+/** Photo fixe de la salle pour l’expérience des lunettes. */
+const photographier = () => scene?.photographier() ?? null
+
+function alignerPlaque() {
+  const el = info.value
+  if (!el || window.innerWidth <= 760) { plaqueGauche.value = null; return }
+  plaqueGauche.value = el.offsetLeft + parseFloat(getComputedStyle(el).paddingLeft) + 'px'
+}
+
 onMounted(async () => {
   if (!salle) return router.replace('/museum')
   document.addEventListener('fullscreenchange', majPleinEcran)
   majPleinEcran()
+  await nextTick()
+  alignerPlaque()
+  window.addEventListener('resize', alignerPlaque)
   const s = await MuseeScene.creer(canvas.value, {
     expos,
     precedente,
     suivante,
     reduit,
     qualite,
+    panorama: etages.find(e => e.numero === salle.etage)?.panorama,
     callbacks: {
       charge: () => {
         charge.value = true
@@ -111,6 +131,7 @@ onBeforeUnmount(() => {
   timers.forEach(clearTimeout)
   scene?.detruire()
   document.removeEventListener('fullscreenchange', majPleinEcran)
+  window.removeEventListener('resize', alignerPlaque)
 })
 </script>
 
@@ -119,7 +140,7 @@ onBeforeUnmount(() => {
     <!-- Barre du haut -->
     <header class="barre">
       <RouterLink to="/" class="marque">Chronos</RouterLink>
-      <div class="salle-info">
+      <div ref="info" class="salle-info">
         <span class="lieu">Étage {{ salle.etage }} · Salle {{ index + 1 }}</span>
         <h1>{{ salle.titre }} <span>{{ anneesDe(salle) }}</span></h1>
       </div>
@@ -133,6 +154,17 @@ onBeforeUnmount(() => {
     </header>
 
     <div class="vue">
+      <!-- Plaque de l’expérience interactive, sous le titre de la salle -->
+      <button
+        v-if="experience"
+        type="button"
+        class="plaque"
+        :style="plaqueGauche ? { left: plaqueGauche } : null"
+        @click="ouvrir(experience.expo, 'activite')"
+      >
+        <span class="plaque-sur">Expérience interactive</span>
+        <span class="plaque-invite">{{ experience.activite.invite }} <ArrowUpRight :size="16" :stroke-width="1.8" /></span>
+      </button>
       <canvas ref="canvas" class="scene" tabindex="0" aria-label="Salle du musée en 3D. Flèches ou ZQSD pour se déplacer." />
 
       <!-- Cartels des objets -->
@@ -186,7 +218,14 @@ onBeforeUnmount(() => {
       </nav>
     </div>
 
-    <FicheExposition :expo="ouverte" :liste="expos.map(x => x.expo)" @changer="e => (ouverte = e)" @fermer="fermer" />
+    <FicheExposition
+      v-model:mode="modeFiche"
+      :expo="ouverte"
+      :liste="expos.map(x => x.expo)"
+      :photographier="photographier"
+      @changer="e => { modeFiche = 'fiche'; ouverte = e }"
+      @fermer="fermer"
+    />
   </div>
 </template>
 
@@ -207,6 +246,23 @@ h1 span { margin-left: 8px; font-weight: 400; color: var(--gris); font-variant-n
 .plan { font-size: 14px; margin-right: 14px; }
 .icone { display: grid; place-items: center; width: 40px; height: 40px; border: 0; background: none; cursor: pointer; color: var(--graphite); border-radius: 2px; }
 .icone:hover { background: var(--pierre); }
+
+/* Plaque d’expérience interactive */
+.plaque {
+  position: absolute; top: 14px; left: var(--marge); z-index: 3;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: calc(100% - 2 * var(--marge));
+  padding: 9px 16px 10px 14px; border: 0; border-left: 2px solid var(--cobalt); border-radius: 0 2px 2px 0;
+  background: rgba(250, 248, 244, .94); box-shadow: 0 6px 18px rgba(30, 32, 36, .08);
+  cursor: pointer; text-align: left; color: var(--graphite);
+}
+.plaque-sur { font-size: 10.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--gris); }
+.plaque-invite {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; letter-spacing: -.01em;
+  text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; transition: text-decoration-color .2s;
+}
+.plaque-invite svg { color: var(--cobalt); flex: none; transition: transform .2s; }
+.plaque:hover .plaque-invite, .plaque:focus-visible .plaque-invite { text-decoration-color: currentColor; }
+.plaque:hover .plaque-invite svg { transform: translate(2px, -2px); }
 
 /* Vue 3D */
 .vue { position: relative; flex: 1; overflow: hidden; }
@@ -261,5 +317,8 @@ h1 span { margin-left: 8px; font-weight: 400; color: var(--gris); font-variant-n
   .cartel .decouvrir { opacity: 1; transform: none; }
   .aide { display: none; }
   .voisines { left: var(--marge); justify-content: space-between; }
+  .plaque { top: 10px; padding: 7px 12px 8px 11px; }
+  .plaque-sur { font-size: 10px; }
+  .plaque-invite { font-size: 14px; }
 }
 </style>

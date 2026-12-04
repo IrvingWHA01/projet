@@ -101,7 +101,8 @@ export class MuseeScene {
     return new MuseeScene(canvas, options)
   }
 
-  constructor(canvas, { expos, precedente, suivante, reduit, qualite, callbacks }) {
+  constructor(canvas, { expos, precedente, suivante, reduit, qualite, panorama, callbacks }) {
+    this.panorama = panorama
     this.canvas = canvas
     this.cb = callbacks
     this.reduit = reduit
@@ -137,7 +138,7 @@ export class MuseeScene {
     this.camera = new THREE.PerspectiveCamera(52, 1, 0.05, 60)
     this.camera.rotation.order = 'YXZ'
 
-    this.chargeur = new THREE.LoadingManager(() => { this.cb.charge?.(); this.apparition = 0 })
+    this.chargeur = new THREE.LoadingManager(() => { this.pret = true; this.cb.charge?.(); this.apparition = 0 })
     this.loader = new THREE.TextureLoader(this.chargeur)
 
     this.construireSalle()
@@ -145,7 +146,7 @@ export class MuseeScene {
       if (place === 'socle') this.ajouterSocle(expo)
       else this.ajouterMural(expo, place === 'murGauche' ? -1 : 1)
     }
-    if (!expos.length) { this.cb.charge?.(); this.apparition = 0 }
+    if (!expos.length) { this.pret = true; this.cb.charge?.(); this.apparition = 0 }
 
     this.raycaster = new THREE.Raycaster()
     this.pointeur = new THREE.Vector2()
@@ -215,16 +216,22 @@ export class MuseeScene {
     plinthe(L, 0, -Z + 0.002, 0)
     plinthe(P, -X + 0.002, 0, Math.PI / 2)
 
-    // Baies dépolies : embrasures + vitrage lumineux
+    // Baies : embrasures, puis soit la vue sur la rue (panorama de l’étage), soit un vitrage dépoli
+    const embrasure = mat(COULEURS.plafond, { side: THREE.BackSide })
+    const ouvert = new THREE.MeshBasicMaterial({ visible: false })
     for (const z of BAIES) {
-      const emb = new THREE.Mesh(new THREE.BoxGeometry(0.3, BAIE.haut - BAIE.bas, BAIE.l), mat(COULEURS.plafond, { side: THREE.BackSide }))
+      const faces = this.panorama ? [ouvert, ouvert, embrasure, embrasure, embrasure, embrasure] : embrasure
+      const emb = new THREE.Mesh(new THREE.BoxGeometry(0.3, BAIE.haut - BAIE.bas, BAIE.l), faces)
       emb.position.set(-X - 0.15, (BAIE.bas + BAIE.haut) / 2, z)
       emb.receiveShadow = true
       s.add(emb)
-      const verre = new THREE.Mesh(new THREE.PlaneGeometry(BAIE.l, BAIE.haut - BAIE.bas), new THREE.MeshBasicMaterial({ color: 0xfbfaf6, toneMapped: false }))
-      verre.position.set(-X - 0.29, (BAIE.bas + BAIE.haut) / 2, z); verre.rotation.y = Math.PI / 2
-      s.add(verre)
+      if (!this.panorama) {
+        const verre = new THREE.Mesh(new THREE.PlaneGeometry(BAIE.l, BAIE.haut - BAIE.bas), new THREE.MeshBasicMaterial({ color: 0xfbfaf6, toneMapped: false }))
+        verre.position.set(-X - 0.29, (BAIE.bas + BAIE.haut) / 2, z); verre.rotation.y = Math.PI / 2
+        s.add(verre)
+      }
     }
+    if (this.panorama) this.ajouterPanorama(this.panorama)
 
     // Portes
     this.ajouterPorte({ x: X, z: PORTE.z, rot: -Math.PI / 2, cible: this.portes.suivante, cle: 'suivante' })
@@ -249,6 +256,69 @@ export class MuseeScene {
     )
     this.repere.rotation.x = -Math.PI / 2; this.repere.position.y = 0.01
     s.add(this.repere)
+  }
+
+  /**
+   * Vue sur la rue derrière les baies : une grande image à quelques mètres du mur,
+   * adoucie (moins de contraste, plus claire) pour que le regard aille d’abord aux objets.
+   */
+  ajouterPanorama(url) {
+    const l = 15, h = l / 3.05
+    const vue = new THREE.Mesh(new THREE.PlaneGeometry(l, h), new THREE.MeshBasicMaterial({ toneMapped: false, color: 0xffffff }))
+    vue.position.set(-X - 2.4, 1.75, -0.4)
+    vue.rotation.y = Math.PI / 2
+    vue.visible = false
+    this.scene.add(vue)
+    this.loader.load(url, brut => {
+      const img = brut.image
+      const c = document.createElement('canvas')
+      c.width = img.width; c.height = img.height
+      const g = c.getContext('2d')
+      g.filter = 'contrast(0.78) saturate(0.82) brightness(1.06)'
+      g.drawImage(img, 0, 0)
+      g.filter = 'none'
+      g.fillStyle = 'rgba(246, 243, 238, 0.26)'
+      g.fillRect(0, 0, c.width, c.height)
+      const t = new THREE.CanvasTexture(c)
+      t.colorSpace = THREE.SRGBColorSpace
+      t.anisotropy = 8
+      brut.dispose()
+      vue.material.map = t; vue.material.needsUpdate = true
+      vue.visible = true
+    })
+  }
+
+  /**
+   * Photo fixe de la salle (pour l’expérience des lunettes) : vue sur le socle,
+   * avec la position à l’écran de l’objet exposé, en pourcentage de l’image.
+   */
+  photographier() {
+    if (!this.pret) return null          // images pas encore chargées
+    const cam = this.camera
+    const avant = { pos: cam.position.clone(), yaw: this.yaw, pitch: this.pitch }
+    // Image carrée, indépendante de la taille de la fenêtre
+    this.renderer.setSize(1000, 1000, false)
+    cam.aspect = 1; cam.fov = 58; cam.updateProjectionMatrix()
+    cam.position.set(SOCLE.x - 0.55, OEIL, SOCLE.z + 3.3)
+    cam.rotation.set(-0.05, Math.atan2(-(SOCLE.x - cam.position.x), -(SOCLE.z - cam.position.z)), 0)
+    cam.updateMatrixWorld()
+    for (const f of this.animes) f(this.horloge.elapsedTime)
+    this.renderer.render(this.scene, cam)
+    const url = this.renderer.domElement.toDataURL('image/jpeg', 0.9)
+    let objet = null
+    if (this.objetSocle) {
+      const o = this.objetSocle
+      const h = o.userData.hauteur || 1
+      const p = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld)
+      const c = p.clone().project(cam)
+      const haut = p.clone().setY(p.y + h / 2).project(cam)
+      const droite = p.clone().add(new THREE.Vector3(o.scale.x / 2, 0, 0)).project(cam)
+      objet = { x: (c.x + 1) * 50, y: (1 - c.y) * 50, haut: (1 - haut.y) * 50, droite: (droite.x + 1) * 50 }
+    }
+    cam.position.copy(avant.pos); this.yaw = avant.yaw; this.pitch = avant.pitch
+    cam.rotation.set(this.pitch, this.yaw, 0)
+    this.redimensionner()
+    return { url, ratio: 1, objet }
   }
 
   ajouterMur(forme, materiau, position, rotation) {
@@ -353,6 +423,7 @@ export class MuseeScene {
     image.visible = false
     image.userData = { type: 'expo', expo }
     holo.add(image); this.cibles.push(image)
+    this.objetSocle = image
     this.chargerImage(expo.image, [image], OBJET.hMax, OBJET.lMax, (w, h) => { image.userData.hauteur = h; ombre.scale.x = Math.min(1.4, w / SOCLE.l) })
     s.add(holo)
 

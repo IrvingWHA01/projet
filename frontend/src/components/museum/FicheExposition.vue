@@ -6,13 +6,51 @@
  * exactement au même endroit.
  */
 import { computed, nextTick, ref, watch } from 'vue'
-import { ArrowLeft, ArrowRight, X } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRight, RotateCcw, X } from 'lucide-vue-next'
+import { activites } from '../../data/activites'
+import ActiviteIphone from '../activites/ActiviteIphone.vue'
+import ActiviteTrouNoir from '../activites/ActiviteTrouNoir.vue'
+import ActiviteLunettes from '../activites/ActiviteLunettes.vue'
+import ActiviteBatterie from '../activites/ActiviteBatterie.vue'
+import ActiviteHologramme from '../activites/ActiviteHologramme.vue'
+import ActiviteSolaire from '../activites/ActiviteSolaire.vue'
+import ActiviteGo from '../activites/ActiviteGo.vue'
+import ActiviteRobotaxi from '../activites/ActiviteRobotaxi.vue'
+import ActiviteFusion from '../activites/ActiviteFusion.vue'
+import ActiviteTraducteur from '../activites/ActiviteTraducteur.vue'
+
+const composants = {
+  iphone: ActiviteIphone, 'trou-noir': ActiviteTrouNoir, lunettes: ActiviteLunettes, batterie: ActiviteBatterie, hologramme: ActiviteHologramme,
+  solaire: ActiviteSolaire, go: ActiviteGo, robotaxi: ActiviteRobotaxi, fusion: ActiviteFusion, traducteur: ActiviteTraducteur
+}
 
 const props = defineProps({
   expo: { type: Object, default: null },
-  liste: { type: Array, default: () => [] }    // œuvres de la salle, pour passer de l’une à l’autre
+  liste: { type: Array, default: () => [] },   // œuvres de la salle, pour passer de l’une à l’autre
+  mode: { type: String, default: 'fiche' },    // 'fiche' ou 'activite' (expérience interactive)
+  photographier: { type: Function, default: null }
 })
-const emit = defineEmits(['fermer', 'changer'])
+const emit = defineEmits(['fermer', 'changer', 'update:mode'])
+
+const activite = computed(() => (props.expo ? activites[props.expo.id] ?? null : null))
+const enActivite = computed(() => props.mode === 'activite' && !!activite.value)
+const termine = ref(false)
+const essai = ref(0)                 // change la clé du composant pour recommencer
+const fin = ref(null)
+
+function essayer() { termine.value = false; essai.value++; emit('update:mode', 'activite') }
+function lireFiche() { emit('update:mode', 'fiche') }
+function recommencer() { termine.value = false; essai.value++ }
+async function terminer() {
+  termine.value = true
+  await nextTick()
+  fin.value?.focus({ preventScroll: true })
+  // Sur téléphone, si la conclusion est entièrement sous la ligne de flottaison, on la fait apparaître
+  // (sans faire défiler quand elle est déjà visible, pour garder le résultat de l’expérience à l’écran)
+  const haut = fin.value?.getBoundingClientRect().top
+  if (haut > window.innerHeight - 48) fin.value.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+}
+watch(() => [props.expo?.id, props.mode], () => { termine.value = false })
 const dialog = ref(null)
 const contenu = ref(null)
 
@@ -33,11 +71,43 @@ function clicFond(ev) { if (ev.target === dialog.value) dialog.value.close() }
 <template>
   <dialog ref="dialog" class="fiche" aria-labelledby="fiche-titre" @close="emit('fermer')" @click="clicFond">
     <article v-if="expo" ref="contenu" class="contenu">
-      <figure class="visuel">
+      <div v-if="enActivite" class="visuel interactif">
+        <component :is="composants[activite.composant]" :key="expo.id + essai" :expo="expo" :photographier="photographier" @termine="terminer" />
+      </div>
+      <figure v-else class="visuel">
         <img :key="expo.id" :src="expo.image" :alt="expo.titre" />
       </figure>
 
-      <div class="texte">
+      <!-- Expérience interactive : consigne, puis conclusion -->
+      <div v-if="enActivite" class="texte">
+        <header>
+          <p class="meta">
+            <span class="experience">Expérience interactive</span>
+            <span class="point" aria-hidden="true" />
+            <span>{{ expo.annee }} · {{ expo.titre }}</span>
+          </p>
+          <button class="fermer" type="button" aria-label="Fermer et revenir dans la salle" @click="dialog.close()"><X :size="22" :stroke-width="1.6" /></button>
+        </header>
+        <h2 id="fiche-titre" class="titre-activite">{{ activite.invite }}</h2>
+        <p class="consigne">{{ activite.consigne }}</p>
+
+        <div class="corps" aria-live="polite">
+          <div v-if="termine" ref="fin" class="conclusion" tabindex="-1">
+            <p>{{ activite.conclusion }}</p>
+            <RouterLink v-if="activite.composant === 'hologramme'" to="/museum/salle/salle-1" class="lien revoir">Revoir la première salle <ArrowRight :size="15" :stroke-width="1.8" /></RouterLink>
+          </div>
+        </div>
+
+        <div class="actions-activite">
+          <button v-if="termine" type="button" class="bouton" @click="dialog.close()">Revenir dans la salle</button>
+          <div class="liens-activite">
+            <button v-if="termine" type="button" class="lien" @click="recommencer"><RotateCcw :size="14" :stroke-width="1.8" /> Recommencer</button>
+            <button type="button" class="lien" @click="lireFiche">Lire la fiche de l’objet</button>
+          </div>
+        </div>
+      </div>
+
+      <div v-else class="texte">
         <header>
           <p class="meta">
             <span>{{ expo.categorie }}</span>
@@ -51,6 +121,11 @@ function clicFond(ev) { if (ev.target === dialog.value) dialog.value.close() }
         <p class="annee">{{ expo.annee }}</p>
         <h2 id="fiche-titre">{{ expo.titre }}</h2>
         <p class="resume">{{ expo.resume }}</p>
+
+        <div v-if="activite" class="essayer">
+          <span><small>Expérience interactive</small>{{ activite.invite }}</span>
+          <button type="button" class="bouton" @click="essayer">Essayer <ArrowRight :size="16" :stroke-width="1.8" /></button>
+        </div>
 
         <div class="corps">
           <p v-if="expo.description && expo.description !== expo.resume">{{ expo.description }}</p>
@@ -127,7 +202,25 @@ h3 + p { margin-top: 8px !important; }
 .suite small { display: block; font-size: 12px; font-weight: 400; color: var(--gris); }
 .retour { margin-top: 22px; align-self: flex-start; }
 
+.visuel.interactif { padding: 0; background: var(--pierre); overflow: hidden; position: relative; container-type: size; display: block; }
+.experience { color: var(--cobalt); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; font-size: 11px; }
+.titre-activite { margin-top: clamp(20px, 4vh, 40px); font-size: clamp(28px, 2.8vw, 42px); }
+.consigne { margin: 16px 0 0; font-size: 16px; line-height: 1.6; color: #3b3f45; max-width: 46ch; }
+.conclusion { margin-top: 28px; padding: 18px 0 0; border-top: 1px solid var(--trait); outline: none; animation: entre .5s ease; }
+.conclusion p { margin: 0; font-size: 21px; line-height: 1.45; font-weight: 500; letter-spacing: -.01em; color: var(--graphite); max-width: 32ch; }
+.revoir { display: inline-flex; align-items: center; gap: 6px; margin-top: 16px; font-size: 15px; font-weight: 600; color: var(--cobalt); }
+.actions-activite { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; margin-top: 28px; }
+.liens-activite { display: flex; gap: 24px; flex-wrap: wrap; }
+.liens-activite button { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; cursor: pointer; font-size: 14px; color: var(--gris); }
+.liens-activite button:hover { color: var(--graphite); }
+
+.essayer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 22px; padding: 12px 12px 12px 16px; border-left: 2px solid var(--cobalt); background: #f3f0ea; }
+.essayer span { font-size: 15px; font-weight: 600; }
+.essayer small { display: block; margin-bottom: 2px; font-size: 10.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--gris); }
+.essayer .bouton { min-height: 42px; padding: 0 18px; flex: none; }
+
 @media (max-width: 860px) {
+  .visuel.interactif { height: 58vh; padding: 0; }
   .fiche { width: 100vw; height: 100dvh; max-height: 100dvh; }
   .contenu { display: block; overflow: auto; height: 100%; }
   .visuel { height: 38vh; padding: 24px; box-sizing: border-box; }

@@ -10,12 +10,14 @@
  */
 import { expositions } from './expositions'
 
+// panorama : vue depuis les baies de l’étage (même rue de Grenoble, à cinq époques).
+// null = vitrage dépoli. L’étage 4 reprend, en miroir, la vue de l’étage 5.
 export const etages = [
-  { numero: 1, titre: 'La révolution numérique', annees: '2006–2014' },
-  { numero: 2, titre: 'Les machines apprennent', annees: '2015–2023' },
-  { numero: 3, titre: 'La machine entre dans le quotidien', annees: '2024–2032' },
-  { numero: 4, titre: 'Énergie, corps et espace', annees: '2033–2041' },
-  { numero: 5, titre: 'Le musée holographique', annees: '2042–2046' }
+  { numero: 1, titre: 'La révolution numérique', annees: '2006–2014', panorama: '/images/panoramas/etage-1.jpg' },
+  { numero: 2, titre: 'Les machines apprennent', annees: '2015–2023', panorama: '/images/panoramas/etage-2.jpg' },
+  { numero: 3, titre: 'La machine entre dans le quotidien', annees: '2024–2032', panorama: '/images/panoramas/etage-3.jpg' },
+  { numero: 4, titre: 'Énergie, corps et espace', annees: '2033–2041', panorama: '/images/panoramas/etage-4.jpg' },
+  { numero: 5, titre: 'Le musée holographique', annees: '2042–2046', panorama: '/images/panoramas/etage-5.jpg' }
 ]
 
 export const salles = [
