@@ -119,10 +119,6 @@ Dans le musée, le loader est une **exposition** : près des fenêtres de la bou
 - **Personnalisation sans service externe.** Le défi autorise « une API LLM ou un moteur intelligent ». Nous avons choisi un moteur local (règles et tris expliqués) : il répond instantanément, fonctionne hors ligne et ne dépend d’aucune clé.
 - **Le loader est un vrai paquet**, pas un composant du site : JavaScript pur, SVG dessiné à la main, styles injectés une seule fois avec le préfixe `lcl-`, rien dans le DOM avant `show()` (compatible rendu serveur). Le site l’utilise tel qu’il est publié sur npm.
 
-**Usage de l’IA**
-
-Nous avons travaillé avec un assistant de programmation (Claude Code) pour écrire et relire le code, rechercher les données de la raquette sur decathlon.fr et tester les pages dans le navigateur. Les décisions de conception, le contenu éditorial et la validation sont ceux de l’équipe. Le moteur de personnalisation du défi Decathlon n’utilise aucun modèle de langage au moment de l’exécution.
-
 **Difficultés rencontrées**
 
 - Adapter trois produits très différents sans trois pages séparées : le seuil de l’indice a dû être revu pour que la raquette tombe dans la forme « équilibre » et non « technique ».
