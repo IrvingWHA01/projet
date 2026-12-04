@@ -13,7 +13,9 @@ le café est prêt et la fenêtre peut être fermée.
 - Bonus : 3 boissons (espresso, café allongé, cappuccino), vapeur, mousse, grains de café, messages humoristiques,
   couleurs et textes personnalisables, son facultatif (**coupé par défaut**), FR / EN.
 
-Démo en ligne : page « Pause café » de la boutique du musée CHRONOS (`/museum/salle/boutique`) et `/cafe`.
+Démo en ligne : https://projet-7kxi.vercel.app/cafe (et la « Pause café » dans la boutique du musée CHRONOS : https://projet-7kxi.vercel.app/museum/salle/boutique).
+
+Code source : https://github.com/IrvingWHA01/projet/tree/main/litha-coffee-loader
 
 ## Installation
 

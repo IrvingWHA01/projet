@@ -5,7 +5,15 @@ Projet de **La Nuit de l’Info 2026**. CHRONOS est un musée en 3D à parcourir
 - **Défi Decathlon** : « Description Produit Caméléon (Smart description) », intégré dans la boutique du musée.
 - **Défi Litha Espresso** : « Litha Coffee Loading », livré comme paquet npm indépendant, avec sa démonstration.
 
-> Démo en ligne : **à renseigner après le déploiement** (le site est une application Vue statique, `frontend/vercel.json` est prêt pour Vercel). La démonstration du loader se trouve à `/cafe`.
+## Liens
+
+| | |
+| --- | --- |
+| Site en ligne | https://projet-7kxi.vercel.app |
+| Défi Decathlon : la boutique et ses fiches caméléon | https://projet-7kxi.vercel.app/museum/salle/boutique |
+| Défi Litha : page de démonstration du loader | https://projet-7kxi.vercel.app/cafe |
+| Paquet npm | https://www.npmjs.com/package/chronos-litha-coffee-loader |
+| Code source | https://github.com/IrvingWHA01/projet |
 
 ## Sommaire
 
@@ -14,8 +22,9 @@ Projet de **La Nuit de l’Info 2026**. CHRONOS est un musée en 3D à parcourir
 3. [Défi Decathlon : fiches caméléon](#défi-decathlon--fiches-caméléon)
 4. [Défi Litha Espresso : le loader café](#défi-litha-espresso--le-loader-café)
 5. [Accessibilité](#accessibilité)
-6. [Structure du dépôt](#structure-du-dépôt)
-7. [Honnêteté des données](#honnêteté-des-données)
+6. [Commentaires sur la réalisation](#commentaires-sur-la-réalisation)
+7. [Structure du dépôt](#structure-du-dépôt)
+8. [Honnêteté des données](#honnêteté-des-données)
 
 ## Installation et lancement
 
@@ -99,6 +108,28 @@ Dans le musée, le loader est une **exposition** : près des fenêtres de la bou
 - Réglages de lecture : taille du texte, lecture épurée, contraste renforcé, espacement, lecture à voix haute.
 - Loader : `role="progressbar"`, annonces vocales seulement aux étapes (25, 50, 75 % et « prêt »), animations coupées avec `prefers-reduced-motion`.
 - Mise en page responsive, du téléphone au grand écran.
+
+## Commentaires sur la réalisation
+
+**Choix techniques**
+
+- **Une seule scène 3D, des salles pilotées par les données.** `MuseeScene.js` construit une salle à partir d’une liste d’expositions et d’emplacements (socle, cadres sur le mur, mur latéral). La boutique réutilise le même moteur : seuls les emplacements et les cadres changent. Les cartels sont de vrais boutons HTML placés sur les objets, donc lisibles, focalisables et cliquables au clavier.
+- **Fiches produits en superposition**, via `<dialog>` natif : on garde la salle en place, le focus est géré par le navigateur et la visite reprend au même endroit.
+- **Un moteur de forme, pas trois pages copiées.** Un indice de complexité calculé sur les données du JSON choisit entre les formes essentielle, équilibre et technique. Ajouter un produit revient à ajouter un JSON et, au besoin, un bloc d’adaptation.
+- **Personnalisation sans service externe.** Le défi autorise « une API LLM ou un moteur intelligent ». Nous avons choisi un moteur local (règles et tris expliqués) : il répond instantanément, fonctionne hors ligne et ne dépend d’aucune clé.
+- **Le loader est un vrai paquet**, pas un composant du site : JavaScript pur, SVG dessiné à la main, styles injectés une seule fois avec le préfixe `lcl-`, rien dans le DOM avant `show()` (compatible rendu serveur). Le site l’utilise tel qu’il est publié sur npm.
+
+**Usage de l’IA**
+
+Nous avons travaillé avec un assistant de programmation (Claude Code) pour écrire et relire le code, rechercher les données de la raquette sur decathlon.fr et tester les pages dans le navigateur. Les décisions de conception, le contenu éditorial et la validation sont ceux de l’équipe. Le moteur de personnalisation du défi Decathlon n’utilise aucun modèle de langage au moment de l’exécution.
+
+**Difficultés rencontrées**
+
+- Adapter trois produits très différents sans trois pages séparées : le seuil de l’indice a dû être revu pour que la raquette tombe dans la forme « équilibre » et non « technique ».
+- Les curseurs perdaient le geste quand on relâchait en dehors de la fenêtre, ce qui la fermait : la fermeture au fond n’est plus déclenchée que si le geste commence sur le fond.
+- Des données Decathlon incomplètes (couleurs hexadécimales, textes des avis absents, fautes de frappe) : nous avons nettoyé les textes et **signalé ce qui est écrit par l’équipe**.
+- Le nom npm `litha-coffee-loader` était déjà pris : le paquet s’appelle `chronos-litha-coffee-loader`.
+- Garder le loader léger (14 ko) et accessible : animations coupées avec `prefers-reduced-motion`, annonces vocales seulement aux paliers.
 
 ## Structure du dépôt
 

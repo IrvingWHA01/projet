@@ -1,6 +1,6 @@
 {
   "name": "chronos-litha-coffee-loader",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Fenêtre de chargement « machine à café » aux couleurs de Litha Espresso : le verre se remplit au rythme du chargement. JavaScript pur, sans dépendance, accessible.",
   "type": "module",
   "main": "./src/index.js",
@@ -10,16 +10,47 @@
     "./vue": "./src/vue.js",
     "./config": "./src/config.js"
   },
-  "files": ["src", "README.md", "LICENSE"],
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
   "sideEffects": false,
   "scripts": {
     "test": "node --test test/",
     "demo": "npx --yes serve -l 4173 ."
   },
-  "peerDependencies": { "vue": "^3.0.0" },
-  "peerDependenciesMeta": { "vue": { "optional": true } },
-  "keywords": ["loader", "loading", "progress", "coffee", "modal", "a11y", "vanilla", "litha", "nuit-de-l-info"],
+  "peerDependencies": {
+    "vue": "^3.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vue": {
+      "optional": true
+    }
+  },
+  "keywords": [
+    "loader",
+    "loading",
+    "progress",
+    "coffee",
+    "modal",
+    "a11y",
+    "vanilla",
+    "litha",
+    "nuit-de-l-info"
+  ],
   "license": "MIT",
   "author": "Équipe CHRONOS – Nuit de l'Info 2026",
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  },
+  "homepage": "https://projet-7kxi.vercel.app/cafe",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IrvingWHA01/projet.git",
+    "directory": "litha-coffee-loader"
+  },
+  "bugs": {
+    "url": "https://github.com/IrvingWHA01/projet/issues"
+  }
 }
