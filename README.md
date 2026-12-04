@@ -38,7 +38,20 @@ npm run build      # version de production dans frontend/dist
 npm run preview    # prévisualiser la version de production
 ```
 
-Technologies : Vue 3.5, Vue Router 4, Vite 6, Tailwind 4, three.js (scène 3D), lucide (icônes).
+Bibliothèques utilisées (`frontend/package.json`) :
+
+| Bibliothèque | Rôle |
+| --- | --- |
+| [Vue 3.5](https://vuejs.org) | interface (composants, `<script setup>`) |
+| [Vue Router 4](https://router.vuejs.org) | navigation entre les pages et les salles |
+| [three.js](https://threejs.org) | scène 3D des salles et de la boutique |
+| [lucide-vue-next](https://lucide.dev) | icônes |
+| [Inter Variable](https://fontsource.org/fonts/inter) (`@fontsource-variable/inter`) | police du site, servie localement |
+| [chronos-litha-coffee-loader](https://www.npmjs.com/package/chronos-litha-coffee-loader) | loader café du défi Litha, notre paquet npm |
+| [Vite 6](https://vite.dev) et `@vitejs/plugin-vue` | outil de développement et de compilation |
+| [Tailwind CSS 4](https://tailwindcss.com) (`@tailwindcss/vite`) | utilitaires CSS de la page d’accueil et des pages du site |
+
+Le paquet `chronos-litha-coffee-loader` n’a aucune dépendance (Vue n’est qu’une option pour son aide `useCoffeeLoader`). Les tests du paquet utilisent l’exécuteur intégré de Node (`node --test`).
 
 ## Le musée
 
