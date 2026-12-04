@@ -19,6 +19,7 @@
  * clic sur une œuvre pour l’examiner, clic sur le sol pour s’y rendre.
  */
 import * as THREE from 'three'
+import * as Sentry from '@sentry/vue'
 
 const L = 8.4, P = 9, H = 3.8
 const X = L / 2, Z = P / 2
@@ -105,6 +106,25 @@ function recadrer(img, blanc = false) {
 
 /* ------------------------------------------------------------------ */
 export class MuseeScene {
+  // Surveillance uniquement : ne change ni les images ni la scène.
+  signalerErreurChargement(url, erreur, composant) {
+    console.error(`[CHRONOS 3D] Échec du chargement (${composant}) :`, url, erreur)
+    if (!import.meta.env.VITE_SENTRY_DSN) return
+
+    Sentry.withScope(scope => {
+      scope.setTag('composant', 'MuseeScene')
+      scope.setTag('type_ressource', composant)
+      scope.setContext('chargement_ressource', {
+        url,
+        page: window.location.pathname,
+        cause: erreur?.message || 'Échec de téléchargement ou décodage de la ressource'
+      })
+      Sentry.captureException(
+        new Error(`[CHRONOS 3D] ${composant} introuvable : ${url}`)
+      )
+    })
+  }
+
   static async creer(canvas, options) {
     return new MuseeScene(canvas, options)
   }
@@ -303,7 +323,7 @@ export class MuseeScene {
       brut.dispose()
       vue.material.map = t; vue.material.needsUpdate = true
       vue.visible = true
-    })
+    }, undefined, erreur => this.signalerErreurChargement(url, erreur, 'panorama'))
   }
 
   /**
@@ -414,7 +434,7 @@ export class MuseeScene {
       if (w > largeurMax) { w = largeurMax; h = w / ratio }
       for (const m of meshes) { m.material.map = t; m.material.needsUpdate = true; m.scale.set(w, h, 1); m.visible = true }
       apres?.(w, h)
-    })
+    }, undefined, erreur => this.signalerErreurChargement(url, erreur, 'image_exposition'))
   }
 
   /** Matériau de l’objet : couleurs d’origine, non affectées par l’éclairage. */
@@ -505,7 +525,7 @@ export class MuseeScene {
       this.loader.load(d.url, t => {
         t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8
         mat.map = t; mat.needsUpdate = true; plan.visible = true
-      })
+      }, undefined, erreur => this.signalerErreurChargement(d.url, erreur, 'panneau'))
       this.cercles.push({ x: d.x, z, r: 0.34 })
       this.animes.push(() => {
         const a = this.apparition < 0 ? 0 : THREE.MathUtils.smoothstep(this.apparition, 0.2, 1.2)
