@@ -65,6 +65,8 @@ Niveaux du défi :
 3. **Accessibilité augmentée** : navigation au clavier, contrastes vérifiés, balises sémantiques, lecture épurée, contraste renforcé, texte espacé, taille du texte réglable, **lecture à voix haute** de la fiche.
 4. **Personnalisation** : un moteur de contenu (sans service externe) réécrit les bénéfices selon le niveau choisi (je découvre, je pratique, expert) et **trie les avis** selon le niveau, la pratique et la taille du visiteur, en expliquant pourquoi chaque avis est affiché.
 
+**Usage de l’IA (défi Decathlon).** Nous avons utilisé un assistant de programmation (Claude Code) pour ce défi : extraction et adaptation des données des JSON, développement et test des fiches produits. Il n’a pas servi sur l’ensemble du projet. Les choix de conception et la validation sont ceux de l’équipe, et le moteur de personnalisation n’appelle aucun modèle de langage à l’exécution.
+
 La boutique propose aussi un **t-shirt « J’ai visité 2046 »** (création du musée, 15 €, prix indicatif) et un coin **Pause café** (voir ci-dessous).
 
 ## Défi Litha Espresso : le loader café
