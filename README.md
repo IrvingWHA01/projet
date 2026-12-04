@@ -38,7 +38,20 @@ npm run build      # version de production dans frontend/dist
 npm run preview    # prévisualiser la version de production
 ```
 
-Technologies : Vue 3.5, Vue Router 4, Vite 6, Tailwind 4, three.js (scène 3D), lucide (icônes).
+Bibliothèques utilisées (`frontend/package.json`) :
+
+| Bibliothèque | Rôle |
+| --- | --- |
+| [Vue 3.5](https://vuejs.org) | interface (composants, `<script setup>`) |
+| [Vue Router 4](https://router.vuejs.org) | navigation entre les pages et les salles |
+| [three.js](https://threejs.org) | scène 3D des salles et de la boutique |
+| [lucide-vue-next](https://lucide.dev) | icônes |
+| [Inter Variable](https://fontsource.org/fonts/inter) (`@fontsource-variable/inter`) | police du site, servie localement |
+| [chronos-litha-coffee-loader](https://www.npmjs.com/package/chronos-litha-coffee-loader) | loader café du défi Litha, notre paquet npm |
+| [Vite 6](https://vite.dev) et `@vitejs/plugin-vue` | outil de développement et de compilation |
+| [Tailwind CSS 4](https://tailwindcss.com) (`@tailwindcss/vite`) | utilitaires CSS de la page d’accueil et des pages du site |
+
+Le paquet `chronos-litha-coffee-loader` n’a aucune dépendance (Vue n’est qu’une option pour son aide `useCoffeeLoader`). Les tests du paquet utilisent l’exécuteur intégré de Node (`node --test`).
 
 ## Le musée
 
@@ -64,6 +77,8 @@ Niveaux du défi :
 2. **Créativité UX et écosystème** : guides de taille, accessoires contextuels, mises en situation, seconde vie et réparabilité.
 3. **Accessibilité augmentée** : navigation au clavier, contrastes vérifiés, balises sémantiques, lecture épurée, contraste renforcé, texte espacé, taille du texte réglable, **lecture à voix haute** de la fiche.
 4. **Personnalisation** : un moteur de contenu (sans service externe) réécrit les bénéfices selon le niveau choisi (je découvre, je pratique, expert) et **trie les avis** selon le niveau, la pratique et la taille du visiteur, en expliquant pourquoi chaque avis est affiché.
+
+**Usage de l’IA (défi Decathlon).** Nous avons utilisé un assistant de programmation (Claude Code) pour ce défi : extraction et adaptation des données des JSON, développement et test des fiches produits. Il n’a pas servi sur l’ensemble du projet. Les choix de conception et la validation sont ceux de l’équipe, et le moteur de personnalisation n’appelle aucun modèle de langage à l’exécution.
 
 La boutique propose aussi un **t-shirt « J’ai visité 2046 »** (création du musée, 15 €, prix indicatif) et un coin **Pause café** (voir ci-dessous).
 
@@ -118,10 +133,6 @@ Dans le musée, le loader est une **exposition** : près des fenêtres de la bou
 - **Un moteur de forme, pas trois pages copiées.** Un indice de complexité calculé sur les données du JSON choisit entre les formes essentielle, équilibre et technique. Ajouter un produit revient à ajouter un JSON et, au besoin, un bloc d’adaptation.
 - **Personnalisation sans service externe.** Le défi autorise « une API LLM ou un moteur intelligent ». Nous avons choisi un moteur local (règles et tris expliqués) : il répond instantanément, fonctionne hors ligne et ne dépend d’aucune clé.
 - **Le loader est un vrai paquet**, pas un composant du site : JavaScript pur, SVG dessiné à la main, styles injectés une seule fois avec le préfixe `lcl-`, rien dans le DOM avant `show()` (compatible rendu serveur). Le site l’utilise tel qu’il est publié sur npm.
-
-**Usage de l’IA**
-
-Nous avons travaillé avec un assistant de programmation (Claude Code) pour écrire et relire le code, rechercher les données de la raquette sur decathlon.fr et tester les pages dans le navigateur. Les décisions de conception, le contenu éditorial et la validation sont ceux de l’équipe. Le moteur de personnalisation du défi Decathlon n’utilise aucun modèle de langage au moment de l’exécution.
 
 **Difficultés rencontrées**
 
