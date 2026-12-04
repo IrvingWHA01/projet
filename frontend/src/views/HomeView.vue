@@ -39,7 +39,7 @@ const premiereSalle = n => salles.find(s => s.etage === n)
     <section class="shell parcours" aria-labelledby="titre-parcours">
       <div class="entete-parcours">
         <h2 id="titre-parcours">Le parcours</h2>
-        <p>Cinq étages, de l’arrivée du smartphone aux futurs imaginés par l’équipe.</p>
+        <p>Cinq étages, de l’arrivée du smartphone aux futurs vus par l’équipe.</p>
       </div>
       <ol>
         <li v-for="e in etages" :key="e.numero">

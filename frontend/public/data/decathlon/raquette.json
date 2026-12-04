@@ -1,0 +1,96 @@
+{
+  "_source": "Fiche ajoutée par l’équipe (le défi autorise d’ajouter d’autres équipements Decathlon). Données relevées le 04/12/2026 sur https://www.decathlon.fr/p/raquette-de-tennis-adulte-tr500-bleu/300399/c344m8487742 (avantages, description, caractéristiques, composition, avis, garantie, entretien, impact environnemental). Même structure que les deux fichiers fournis ; champs absents de la page laissés vides.",
+  "webLabel": "Raquette de tennis adulte TR500 BLEU",
+  "brandLabel": "ARTENGO",
+  "natureLabel": "Raquette de tennis",
+  "parentProductNatureLabel": "MATERIEL",
+  "catchline": "Puissance ? Confort ? Maniabilité ? Les 3 s'il vous plaît !\nVous apprécierez la polyvalence de cette raquette dès vos premières frappes.",
+  "designedFor": "Puissance ? Confort ? Maniabilité ? Les 3 s'il vous plaît ! Vous apprécierez la polyvalence de cette raquette dès vos premières frappes.",
+  "communicationWeight": "0,28 kg",
+  "reviews": { "notation": 4.68, "count": 326 },
+  "guarantee": "2",
+  "sports": [{ "sportLabel": "tennis" }],
+  "productBenefits": [
+    { "productBenefitLabel": "puissance", "productBenefitValue": "Gain de puissance grâce à son poids de 280 grammes et son tamis de 660 cm2" },
+    { "productBenefitLabel": "réduction des vibrations", "productBenefitValue": "Pour atténuer les sensations de vibrations, le cadre intègre le Concept SoftFeel" },
+    { "productBenefitLabel": "maniabilité", "productBenefitValue": "Faites évoluer la raquette facilement grâce à son équilibre à 32cm" },
+    { "productBenefitLabel": "tolérance", "productBenefitValue": "Accepte plus facilement vos erreurs de décentrage avec son tamis de 660cm²" },
+    { "productBenefitLabel": "contrôle", "productBenefitValue": "Maitrisez vos coups, placez votre balle facilement grâce à cette raquette" }
+  ],
+  "functionalities": [
+    { "functionalityTitle": "MANIABILITÉ (SWING WEIGHT)", "functionalityValue": "La maniabilité d'une raquette est liée à la sensation du joueur à bouger sa raquette dans l'air. Elle est caractérisée par un indicateur nommé le swing weight (SW). Plus ce SW sera élevé, moins la raquette sera maniable. Globalement, le SW des raquettes adultes (non cordées) varie de 200 à 300 kg.cm².\nCette raquette avec son SW des 260 est donc maniable.\nPour vous repérer :\n- SW<250 : raquette maniable\n- 250<SW<270 : raquette polyvalente\n- SW>270 : raquette puissante" },
+    { "functionalityTitle": "POIDS", "functionalityValue": "Avec son poids de 280g, cette raquette offre un bon compromis entre maniabilité et puissance\nPour vous repérer :\n<275g : poids léger. Il favorise la maniabilité\n275g - 290g : poids intermédiaire. Il favorise la polyvalence (compromis entre maniabilité et puissance)\n>290g : poids lourd. Il favorise la sensation de puissance et de stabilité à l'impact" },
+    { "functionalityTitle": "CONCEPT SOFT FEEL", "functionalityValue": "Développé en collaboration avec notre centre de recherche et développement, le concept SOFT FEEL à base de BALSA absorbe une partie des vibrations de la raquette à l'impact de la balle. Il améliore donc votre sensation de confort en usage." },
+    { "functionalityTitle": "EQUILIBRE", "functionalityValue": "Ressentez le bon compromis entre maniabilité et puissance grâce à son équilibre de 32cm\nPour vous repérer :\n< 32 cm : équilibre en manche. Il favorisera la maniabilité de la raquette\n32cm - 33cm : équilibre neutre. Il favorisera la polyvalence\n>33 cm: équilibre en tête. Il favorisera la puissance" },
+    { "functionalityTitle": "TAILLE DE TAMIS", "functionalityValue": "Avec son tamis de 660cm², la raquette TR500 vous procurera un compromis entre contrôle et tolérance.\nPour vous repérer :\n< 630cm² : petit tamis. Il favorisera la sensation de contrôle\n630cm² - 660cm² : tamis de taille moyenne. Il favorisera la polyvalence (compromis entre contrôle et tolérance)\n>660 cm² : grand tamis. Il favorisera la tolérance" },
+    { "functionalityTitle": "RIGIDITÉ", "functionalityValue": "68 RA" }
+  ],
+  "structurationValues": [
+    { "structurationTypeLabel": "niveau de pratique", "structurationValueLabel": "confirmé" },
+    { "structurationTypeLabel": "fréquence", "structurationValueLabel": "régulier" },
+    { "structurationTypeLabel": "lieu de pratique", "structurationValueLabel": "intérieur, extérieur" },
+    { "structurationTypeLabel": "nombre de raquettes", "structurationValueLabel": "1 raquette" },
+    { "structurationTypeLabel": "équilibre", "structurationValueLabel": "neutre" },
+    { "structurationTypeLabel": "type de pratique", "structurationValueLabel": "entrainement, compétition, loisir, match" },
+    { "structurationTypeLabel": "type de jeu", "structurationValueLabel": "polyvalence, puissance" },
+    { "structurationTypeLabel": "matière principale", "structurationValueLabel": "graphite" },
+    { "structurationTypeLabel": "poids (en g)", "structurationValueLabel": "de 270 à 284 g" },
+    { "structurationTypeLabel": "taille de la tête de raquette", "structurationValueLabel": "de 660 à 679 cm²" },
+    { "structurationTypeLabel": "raquette vendue cordée", "structurationValueLabel": "vendue cordée" },
+    { "structurationTypeLabel": "taille raquette", "structurationValueLabel": "68,5 cm" },
+    { "structurationTypeLabel": "plan de cordage", "structurationValueLabel": "16 x 19" },
+    { "structurationTypeLabel": "rigidité", "structurationValueLabel": "de 66 à 68 RA" }
+  ],
+  "careInstructions": [],
+  "careSymbols": [],
+  "storageAdv": "Eviter les changements de températures importants.",
+  "usageRestriction": null,
+  "labTests": "",
+  "notice": null,
+  "climateImpactKgCO2e": null,
+  "environnement": "Produit majoritairement recyclable",
+  "reprise": "Revendez votre matériel sportif : estimez-le en ligne et finalisez votre reprise en magasin.",
+  "recommandes": [
+    "Balle de tennis polyvalente tube de 4, Kuikma all court pro",
+    "Antivibrateur de Tennis - Square noir blanc",
+    "HOUSSE RAQUETTE TENNIS TC NOIR BLANC",
+    "Sac de tennis 3 raquettes, Kuikma s team noir"
+  ],
+  "models": [
+    {
+      "modelId": "8487742",
+      "webLabel": "Raquette de tennis adulte TR500 BLEU",
+      "colors": [{ "colorLabel": "bleu", "colorHexa": "#2B5BA8" }],
+      "composition": "Cadre de raquette: 8.0% Bois, 51.0% Fibre de carbone, 41.0% Résine époxy. Manche: 75.0% Polyuréthane, 25.0% Polypropylène. Cordage raquette: 100.0% Polyamide. Bumper grommet: 100.0% Polyamide. Grip: 100.0% Polyuréthane",
+      "medias": { "images": { "product": [
+        { "url": "https://contents.mediadecathlon.com/p2486925/k$04b378f68d8cd9acbbfcb04eb3c399c6/picture.jpg" },
+        { "url": "https://contents.mediadecathlon.com/p2524772/k$7210e1536d0e78e7191e4fa8ea8f7c89/picture.jpg" },
+        { "url": "https://contents.mediadecathlon.com/p2486924/k$d82d0ddbc94ec6be2f9ee8457d8a9682/picture.jpg" },
+        { "url": "https://contents.mediadecathlon.com/p2486921/k$0b39a913c47d9a0460cd1e9d84c55050/picture.jpg" },
+        { "url": "https://contents.mediadecathlon.com/p2486920/k$3ba7b794d0bcc9ee772bcd62141bef59/picture.jpg" }
+      ] } },
+      "url": "p/raquette-de-tennis-adulte-tr500-bleu/300399/c344m8487742",
+      "sparePartsUrl": null,
+      "skus": [
+        { "size": "GRIP 1", "availability": true, "availableOnline": true, "availableInStores": [] },
+        { "size": "GRIP 2", "availability": true, "availableOnline": true, "availableInStores": [] },
+        { "size": "GRIP 3", "availability": true, "availableOnline": true, "availableInStores": [] },
+        { "size": "GRIP 4", "availability": true, "availableOnline": true, "availableInStores": [] }
+      ],
+      "leadTimes": []
+    },
+    {
+      "modelId": "9001542",
+      "webLabel": "Raquette de tennis adulte, Softfeel gris",
+      "colors": [{ "colorLabel": "gris", "colorHexa": "#8A8D91" }],
+      "composition": "",
+      "medias": { "images": { "product": [
+        { "url": "https://contents.mediadecathlon.com/p3114855/k$48340d2cddfdbb300b709e096d5c2004/picture.jpg" }
+      ] } },
+      "url": "p/raquette-de-tennis-adulte-softfeel-gris/300399/c251m9001542",
+      "sparePartsUrl": null,
+      "skus": [],
+      "leadTimes": []
+    }
+  ]
+}

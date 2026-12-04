@@ -7,6 +7,8 @@
  *   - socle central : l’objet « hologramme » = découpe 2D en couleurs réelles,
  *     qui flotte légèrement au-dessus du socle
  *   - mur du fond : les deux autres objets, accrochés de part et d’autre
+ *   - boutique (option `boutique`) : pas de socle, trois produits en vitrines
+ *     lumineuses au mur du fond (gauche, centre, droite)
  *   - mur droit : passage vers la salle suivante (visible dès l’entrée)
  *   - mur d’entrée : retour vers la salle précédente
  *
@@ -25,9 +27,13 @@ const SOCLE = { x: 0, z: -0.6, l: 0.72, h: 0.92 }
 const OBJET = { hMax: 1.15, lMax: 1.45, ecart: 0.24 }          // objet flottant
 const MURAL = { x: 2.6, y: 1.68 }                               // objets du mur du fond
 const CADRE = { l: 1.32, h: 1.48, baguette: 0.06, profondeur: 0.08, marge: 0.17 }
+const VITRINE_CENTRE = 2.1                                       // boutique : vitrine centrale plus large (vélo)
 const PORTE = { l: 1.3, h: 2.55, z: -2.7 }                      // porte suivante (mur droit)
 const BAIES = [-2.7, -0.5, 1.7]                                  // baies du mur gauche (z)
 const BAIE = { l: 1.05, bas: 0.55, haut: 3.25 }
+const CHAISE = { x: X - 0.48, z: Z - 0.5, r: 0.36 }              // chaise du gardien : coin droit, près de l’entrée
+const CAFE = { x: -X + 0.8, z: -1.6, l: 0.56, h: 1.02 }          // boutique : socle « Pause café », entre deux baies, vers le fond
+const MUR_DROIT_Z = 0.7                                          // boutique : cadre sur le mur droit
 
 const COULEURS = { mur: 0xf2efe9, plafond: 0xf7f5f1, sol: 0xd6d1c8, socle: 0xfbfaf7, joint: 0xc4beb4 }
 
@@ -69,7 +75,7 @@ const ombreDouce = () => toile(256, 256, (g, w) => {
 })
 
 /** Recadre une image sur ses pixels non transparents (les PNG ont des marges vides). */
-function recadrer(img) {
+function recadrer(img, blanc = false) {
   const c = document.createElement('canvas')
   c.width = img.width; c.height = img.height
   const g = c.getContext('2d', { willReadFrequently: true })
@@ -79,7 +85,9 @@ function recadrer(img) {
   let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1
   for (let y = 0; y < c.height; y++) {
     for (let x = 0; x < c.width; x++) {
-      if (d[(y * c.width + x) * 4 + 3] > 24) {
+      const i = (y * c.width + x) * 4
+      // photo produit sur fond blanc : on recadre sur ce qui n’est pas blanc
+      if (d[i + 3] > 24 && !(blanc && d[i] > 243 && d[i + 1] > 243 && d[i + 2] > 243)) {
         if (x < x0) x0 = x; if (x > x1) x1 = x
         if (y < y0) y0 = y; if (y > y1) y1 = y
       }
@@ -101,7 +109,8 @@ export class MuseeScene {
     return new MuseeScene(canvas, options)
   }
 
-  constructor(canvas, { expos, precedente, suivante, reduit, qualite, panorama, callbacks }) {
+  constructor(canvas, { expos, precedente, suivante, boutique = false, reduit, qualite, panorama, callbacks }) {
+    this.boutique = boutique
     this.panorama = panorama
     this.canvas = canvas
     this.cb = callbacks
@@ -109,6 +118,7 @@ export class MuseeScene {
     this.haute = qualite === 'haute'
     this.cibles = []         // objets cliquables
     this.obstacles = []      // objets qui masquent les cartels
+    this.cercles = []        // obstacles ronds au sol (chaise, socles secondaires)
     this.ancres = []         // points d’accroche des cartels HTML
     this.animes = []
     this.cles = new Set()
@@ -144,8 +154,14 @@ export class MuseeScene {
     this.construireSalle()
     for (const { place, expo } of expos) {
       if (place === 'socle') this.ajouterSocle(expo)
-      else this.ajouterMural(expo, place === 'murGauche' ? -1 : 1)
+      else if (place === 'socleCafe') this.ajouterSocle(expo, { ...CAFE, face: new THREE.Vector3(1, 0, 1).normalize(), objet: { hMax: 0.42, lMax: 0.5, ecart: 0.12 } })
+      else if (place === 'murCentre') this.ajouterMural(expo, 0, VITRINE_CENTRE)
+      else if (place === 'murLateral') this.ajouterMural(expo, MUR_DROIT_Z, CADRE.l, 'droit')
+      else this.ajouterMural(expo, place === 'murGauche' ? -MURAL.x : MURAL.x)
     }
+    // Petits panneaux d’affichage devant l’exposition centrale (socle ; vitrine du vélo dans la boutique)
+    if (this.aSocle) this.ajouterPanneaux(SOCLE.x, SOCLE.z + 0.95, 0.88)
+    else if (this.boutique) this.ajouterPanneaux(0, -Z + 1.25, 1.45)
     if (!expos.length) { this.pret = true; this.cb.charge?.(); this.apparition = 0 }
 
     this.raycaster = new THREE.Raycaster()
@@ -236,6 +252,8 @@ export class MuseeScene {
     // Portes
     this.ajouterPorte({ x: X, z: PORTE.z, rot: -Math.PI / 2, cible: this.portes.suivante, cle: 'suivante' })
     this.ajouterPorte({ x: 0, z: Z, rot: Math.PI, cible: this.portes.precedente, cle: 'precedente' })
+
+    this.ajouterChaise()
 
     // Lumière : ambiance douce + soleil voilé latéral passant par les baies
     s.add(new THREE.HemisphereLight(0xfffcf7, 0xe2dccf, 2.3))
@@ -342,7 +360,9 @@ export class MuseeScene {
     couloir.userData = { type: 'porte', cible, cle }
     g.add(couloir); this.cibles.push(couloir)
     // Deux vantaux pivotant vers l’intérieur de la salle
-    const vantail = new THREE.MeshStandardMaterial({ color: 0x3b3e43, roughness: 0.8 })
+    // Portes de la boutique (et vers elle) : chêne clair, pour la distinguer des passages entre salles
+    const bois = this.boutique || cible?.boutique
+    const vantail = new THREE.MeshStandardMaterial({ color: bois ? 0xb98a5e : 0x3b3e43, roughness: 0.8 })
     const poignee = new THREE.MeshStandardMaterial({ color: 0xb9b5ad, roughness: 0.35, metalness: 0.6 })
     const larg = PORTE.l / 2
     const pivots = [-1, 1].map(cote => {
@@ -370,7 +390,7 @@ export class MuseeScene {
       g.add(t)
     }
     // cote −1 (gauche) s’ouvre avec un angle négatif, cote +1 avec un angle positif
-    const depart = cle === 'suivante' ? 0 : this.reduit ? 1 : 0
+    const depart = cle === 'precedente' && this.reduit ? 1 : 0
     this.battants[cle] = { pivots, ouverture: depart, cible: depart, centre: new THREE.Vector3(x, 0, z) }
     const lumiere = new THREE.PointLight(0xfff4e2, 2.2, 4, 1.6)
     lumiere.position.set(0, 2.1, -1)
@@ -384,9 +404,9 @@ export class MuseeScene {
   }
 
   /** Charge un PNG, le recadre sur ses pixels visibles, puis l’applique aux maillages. */
-  chargerImage(url, meshes, hauteurMax, largeurMax, apres) {
+  chargerImage(url, meshes, hauteurMax, largeurMax, apres, blanc = false) {
     this.loader.load(url, brut => {
-      const t = recadrer(brut.image) || brut
+      const t = recadrer(brut.image, blanc) || brut
       t.colorSpace = THREE.SRGBColorSpace
       t.anisotropy = 8
       const ratio = t.image.width / t.image.height
@@ -402,12 +422,25 @@ export class MuseeScene {
     return new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, alphaTest: 0.08, toneMapped: false, side: THREE.DoubleSide })
   }
 
-  ajouterSocle(expo) {
+  /**
+   * Socle avec un objet flottant. Par défaut le socle central ; `pos` permet d’en poser un autre
+   * (position, taille, face du cartel, taille de l’objet).
+   */
+  ajouterSocle(expo, pos = null) {
+    const SOCLE_ = pos ? { ...SOCLE, ...pos } : SOCLE
+    const OBJET_ = { ...OBJET, ...(pos?.objet ?? {}) }
+    const face = pos?.face ?? new THREE.Vector3(0, 0, 1)
+    return this._socle(expo, SOCLE_, OBJET_, face, !pos)
+  }
+
+  _socle(expo, SOCLE, OBJET, face, principal) {
     const s = this.scene
     const socle = new THREE.Mesh(new THREE.BoxGeometry(SOCLE.l, SOCLE.h, SOCLE.l), this.matSocle)
     socle.position.set(SOCLE.x, SOCLE.h / 2, SOCLE.z)
     socle.castShadow = socle.receiveShadow = true
     socle.userData = { type: 'expo', expo }
+    if (principal) this.aSocle = true
+    else this.cercles.push({ x: SOCLE.x, z: SOCLE.z, r: SOCLE.l / 2 + 0.38 })
     s.add(socle); this.cibles.push(socle); this.obstacles.push(socle)
 
     // Ombre de contact sous l’objet
@@ -423,17 +456,18 @@ export class MuseeScene {
     image.visible = false
     image.userData = { type: 'expo', expo }
     holo.add(image); this.cibles.push(image)
-    this.objetSocle = image
+    if (principal) this.objetSocle = image
     this.chargerImage(expo.image, [image], OBJET.hMax, OBJET.lMax, (w, h) => { image.userData.hauteur = h; ombre.scale.x = Math.min(1.4, w / SOCLE.l) })
     s.add(holo)
 
     // Lumière d’accent douce sur le socle
     const spot = new THREE.SpotLight(0xfff8ee, 9, 8, 0.42, 1, 1.5)
-    spot.position.set(0.8, H - 0.05, SOCLE.z + 2.2); spot.target.position.set(SOCLE.x, 1, SOCLE.z)
+    spot.position.set(SOCLE.x + face.x * 2.2 + 0.8 * face.z, H - 0.05, SOCLE.z + face.z * 2.2 + 0.8 * face.x); spot.target.position.set(SOCLE.x, 1, SOCLE.z)
     s.add(spot, spot.target)
 
-    // Cartel : sur la face avant du socle
-    this.ancres.push({ cle: expo.id, expo, point: new THREE.Vector3(SOCLE.x, SOCLE.h - 0.08, SOCLE.z + SOCLE.l / 2 + 0.01), normale: new THREE.Vector3(0, 0, 1) })
+    // Cartel : sur la face du socle tournée vers le visiteur
+    const point = new THREE.Vector3(SOCLE.x, SOCLE.h - 0.08, SOCLE.z).addScaledVector(face, SOCLE.l / 2 + 0.01)
+    this.ancres.push({ cle: expo.id, expo, point, normale: face.clone() })
 
     this.animes.push(t => {
       const h = image.userData.hauteur || 1
@@ -448,24 +482,90 @@ export class MuseeScene {
   }
 
   /**
-   * Objet accroché au mur du fond, à gauche (sens −1) ou à droite (sens +1),
-   * présenté dans un cadre-vitrine : baguette en noyer, filet clair, passe-partout.
+   * Deux petits panneaux sur pied, de part et d’autre de l’axe central :
+   * « Silence, on regarde » et le pictogramme « touchez ». Découpes orientées vers le visiteur.
    */
-  ajouterMural(expo, sens) {
-    const s = this.scene
-    const C = CADRE
+  ajouterPanneaux(cx, z, ecart) {
+    const defs = [
+      { url: '/images/panneaux/panneau-silence.webp', x: cx - ecart, haut: 0.64, ratio: 209 / 316 },
+      { url: '/images/panneaux/panneau-tactile.webp', x: cx + ecart, haut: 0.52, ratio: 190 / 281 }
+    ]
+    for (const d of defs) {
+      const l = d.haut * d.ratio
+      const mat = this.matObjet()
+      const plan = new THREE.Mesh(new THREE.PlaneGeometry(l, d.haut), mat)
+      plan.position.y = d.haut / 2
+      plan.visible = false
+      const ombre = new THREE.Mesh(new THREE.PlaneGeometry(l * 1.5, l * 0.9), new THREE.MeshBasicMaterial({ map: ombreDouce(), transparent: true, depthWrite: false, opacity: 0 }))
+      ombre.rotation.x = -Math.PI / 2; ombre.position.set(d.x, 0.003, z)
+      const g = new THREE.Group()
+      g.position.set(d.x, 0, z)
+      g.add(plan)
+      this.scene.add(g, ombre)
+      this.loader.load(d.url, t => {
+        t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8
+        mat.map = t; mat.needsUpdate = true; plan.visible = true
+      })
+      this.cercles.push({ x: d.x, z, r: 0.34 })
+      this.animes.push(() => {
+        const a = this.apparition < 0 ? 0 : THREE.MathUtils.smoothstep(this.apparition, 0.2, 1.2)
+        mat.opacity = a; ombre.material.opacity = a * 0.5
+        const c = this.camera.position
+        g.rotation.y = Math.atan2(c.x - g.position.x, c.z - g.position.z)
+      })
+    }
+  }
+
+  /** Chaise en bois toute simple, vide, dans le coin droit près de l’entrée (comme celle d’un gardien). */
+  ajouterChaise() {
+    const bois = new THREE.MeshStandardMaterial({ color: 0xb48a60, roughness: 0.7 })
     const g = new THREE.Group()
-    g.position.set(sens * MURAL.x, MURAL.y, -Z)
+    const piece = (l, h, p, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), bois)
+      m.position.set(x, y, z); m.castShadow = m.receiveShadow = true
+      g.add(m)
+    }
+    const l = 0.44, p = 0.42, assise = 0.46, e = 0.036
+    piece(l, 0.035, p, 0, assise, 0)                                            // assise
+    for (const sx of [-1, 1]) {
+      piece(e, assise, e, sx * (l / 2 - e / 2), assise / 2, p / 2 - e / 2)      // pieds avant
+      piece(e, 0.92, e, sx * (l / 2 - e / 2), 0.46, -p / 2 + e / 2)            // pieds arrière, montants du dossier
+      piece(0.02, 0.025, p - 2 * e, sx * (l / 2 - e / 2), 0.16, 0)             // barreaux latéraux
+    }
+    piece(l - 2 * e, 0.13, 0.022, 0, 0.8, -p / 2 + e / 2)                      // dossier
+    piece(l - 2 * e, 0.04, 0.02, 0, 0.62, -p / 2 + e / 2)                      // traverse
+    g.position.set(CHAISE.x, 0, CHAISE.z)
+    g.rotation.y = -3 * Math.PI / 4 + 0.12                                     // tournée vers la salle
+    this.scene.add(g)
+    this.cercles.push(CHAISE)
+  }
+
+  /**
+   * Objet accroché au mur du fond, centré en x, présenté dans un cadre-vitrine :
+   * baguette en noyer, filet clair, passe-partout.
+   * Boutique : vitrine lumineuse (fond blanc éclairé, baguette en chêne clair),
+   * pour que la photo produit sur fond blanc se fonde dans la vitrine.
+   */
+  ajouterMural(expo, x, largeur = CADRE.l, mur = 'fond') {
+    const s = this.scene
+    const C = { ...CADRE, l: largeur }
+    const vitrine = this.boutique
+    const g = new THREE.Group()
+    // mur du fond : x = position le long du mur ; mur droit : x = position en z
+    if (mur === 'droit') { g.position.set(X, MURAL.y, x); g.rotation.y = -Math.PI / 2 }
+    else g.position.set(x, MURAL.y, -Z)
     const cliquable = m => { m.userData = { type: 'expo', expo }; this.cibles.push(m); return m }
 
     // Passe-partout (fond du cadre), légèrement en retrait
-    const fond = cliquable(new THREE.Mesh(new THREE.PlaneGeometry(C.l, C.h), new THREE.MeshStandardMaterial({ color: 0xf9f7f2, roughness: 1 })))
+    const fond = cliquable(new THREE.Mesh(new THREE.PlaneGeometry(C.l, C.h), vitrine
+      ? new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })
+      : new THREE.MeshStandardMaterial({ color: 0xf9f7f2, roughness: 1 })))
     fond.position.z = 0.012
     fond.receiveShadow = true
     g.add(fond)
 
     // Baguette : quatre montants biseautés en noyer + filet clair à l’intérieur
-    const noyer = new THREE.MeshStandardMaterial({ color: 0x4a3426, roughness: 0.55 })
+    const noyer = new THREE.MeshStandardMaterial({ color: vitrine ? 0xb98a5e : 0x4a3426, roughness: 0.55 })
     const filet = new THREE.MeshStandardMaterial({ color: 0xd9cdb8, roughness: 0.5 })
     const b = C.baguette, p = C.profondeur
     const montant = (l, e, x, y, mat, z, prof) => {
@@ -491,8 +591,9 @@ export class MuseeScene {
     const image = cliquable(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.matObjet()))
     image.position.z = 0.04
     image.visible = false
-    g.add(ombre, image)
-    this.chargerImage(expo.image, [image, ombre], C.h - 2 * C.marge, C.l - 2 * C.marge)
+    g.add(image)
+    if (!vitrine) g.add(ombre)      // photo opaque sur fond blanc : pas d’ombre portée
+    this.chargerImage(expo.image, vitrine ? [image] : [image, ombre], C.h - 2 * C.marge, C.l - 2 * C.marge, null, vitrine)
 
     // Verre très discret
     const verre = new THREE.Mesh(new THREE.PlaneGeometry(C.l, C.h), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.08, transparent: true, opacity: 0.05, depthWrite: false }))
@@ -500,10 +601,13 @@ export class MuseeScene {
     g.add(verre)
     s.add(g)
 
-    this.ancres.push({ cle: expo.id, expo, point: new THREE.Vector3(sens * MURAL.x, MURAL.y - Hy / 2 - 0.08, -Z + 0.01), normale: new THREE.Vector3(0, 0, 1) })
+    g.updateMatrixWorld()
+    const monde = (lx, ly, lz) => g.localToWorld(new THREE.Vector3(lx, ly, lz))
+    const normale = monde(0, 0, 1).sub(g.position)
+    this.ancres.push({ cle: expo.id, expo, point: monde(0, -Hy / 2 - 0.08, 0.01), normale })
 
     const spot = new THREE.SpotLight(0xfff8ee, 7, 7, 0.36, 1, 1.5)
-    spot.position.set(sens * MURAL.x, H - 0.05, -Z + 2.2); spot.target.position.set(sens * MURAL.x, MURAL.y, -Z)
+    spot.position.copy(monde(0, H - 0.05 - MURAL.y, 2.2)); spot.target.position.copy(g.position)
     s.add(spot, spot.target)
 
     this.animes.push(() => {
@@ -589,7 +693,7 @@ export class MuseeScene {
 
   partir(cible) {
     if (this.sortie) return
-    this.sortie = true
+    this.sortie = cible === this.portes.suivante ? 'suivante' : true
     this.cles.clear()
     this.cb.aller?.(cible)
   }
@@ -631,10 +735,12 @@ export class MuseeScene {
 
   /** Ouvre les portes : l’entrée pendant l’arrivée, la suivante quand on s’approche. */
   animerPortes(dt) {
-    const suiv = this.battants.suivante
-    if (suiv && this.entree.t >= this.entree.duree) {
-      const d = Math.hypot(this.camera.position.x - suiv.centre.x, this.camera.position.z - suiv.centre.z)
-      suiv.cible = d < 2.6 || this.sortie || this.survole === 'suivante' ? 1 : 0
+    if (this.entree.t >= this.entree.duree) {
+      for (const cle of ['suivante']) {
+        const b = this.battants[cle]
+        const d = Math.hypot(this.camera.position.x - b.centre.x, this.camera.position.z - b.centre.z)
+        b.cible = d < 2.2 || this.sortie === cle || this.survole === cle ? 1 : 0
+      }
     }
     for (const b of Object.values(this.battants)) {
       if (this.reduit) b.ouverture = b.cible
@@ -705,9 +811,11 @@ export class MuseeScene {
     if (p.z > Z - m && dansPortePrec) p.x = THREE.MathUtils.clamp(p.x, -marge, marge)
     p.x = THREE.MathUtils.clamp(p.x, -X + m, dansPorteSuiv ? X + 1 : X - m)
     p.z = THREE.MathUtils.clamp(p.z, -Z + m, dansPortePrec ? Z + 1 : Z - m)
-    const dx = p.x - SOCLE.x, dz = p.z - SOCLE.z, rs = SOCLE.l / 2 + 0.4
-    const d = Math.hypot(dx, dz)
-    if (d < rs) { p.x = SOCLE.x + (dx / (d || 1)) * rs; p.z = SOCLE.z + (dz / (d || 1)) * rs; this.cible = null }
+    const ronds = this.aSocle ? [{ x: SOCLE.x, z: SOCLE.z, r: SOCLE.l / 2 + 0.4 }, ...this.cercles] : this.cercles
+    for (const o of ronds) {
+      const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz)
+      if (d < o.r) { p.x = o.x + (dx / (d || 1)) * o.r; p.z = o.z + (dz / (d || 1)) * o.r; this.cible = null }
+    }
     if (p.x > X + 0.35) this.partir(this.portes.suivante)
     if (p.z > Z + 0.35) this.partir(this.portes.precedente)
   }

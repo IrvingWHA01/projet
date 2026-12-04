@@ -48,12 +48,30 @@ export function expositionsDe(salle) {
 
 /** Années couvertes par une salle, par ex. « 2006–2008 ». */
 export function anneesDe(salle) {
+  if (salle.boutique) return 'Decathlon'
   const ans = expositionsDe(salle).map(x => x.expo.annee)
   const min = Math.min(...ans), max = Math.max(...ans)
   return min === max ? String(min) : `${min}–${max}`
 }
 
 export const salleParId = id => salles.find(s => s.id === id)
+
+/**
+ * Boutique du musée (défi Decathlon « Description Produit Caméléon ») :
+ * une vraie salle du parcours, entre la salle 2 et la salle 3, sans numéro.
+ * Trois produits accrochés au mur du fond ; chacun ouvre sa fiche caméléon.
+ * Les valeurs des emplacements sont des identifiants de produits (boutique/catalogue.js).
+ */
+export const BOUTIQUE = {
+  id: 'boutique', etage: 1, boutique: true, titre: 'La boutique du musée', apres: 'salle-2',
+  emplacements: { murGauche: 'chaussettes', murCentre: 'velo', murDroit: 'raquette' }
+}
+
+/** Parcours de visite : les salles, avec la boutique insérée après sa salle. */
+export const parcours = salles.flatMap(s => (s.id === BOUTIQUE.apres ? [s, BOUTIQUE] : [s]))
+export const lieuParId = id => parcours.find(s => s.id === id)
+/** Numéro d’une salle (la boutique n’en a pas). */
+export const numeroSalle = s => salles.indexOf(s) + 1
 
 /** Salle qui contient une année donnée (pour les liens /museum/2016). */
 export const salleDeLAnnee = annee =>

@@ -57,7 +57,11 @@ function regler(v) {
   if (!fini && p.value >= 0.97) { fini = true; setTimeout(() => emit('termine'), 500) }
 }
 function depuis(e) { const r = piste.value.getBoundingClientRect(); regler((e.clientX - r.left) / r.width) }
-function down(e) { piste.value.setPointerCapture(e.pointerId); glisse = true; depuis(e) }
+function down(e) {
+  e.preventDefault()                       // pas de sélection de texte pendant le glisser
+  piste.value.setPointerCapture(e.pointerId); glisse = true; depuis(e)
+  piste.value.querySelector('[role="slider"]')?.focus({ preventScroll: true })
+}
 function move(e) { if (glisse) depuis(e) }
 function up() { glisse = false }
 function touche(e) {
@@ -90,7 +94,7 @@ function touche(e) {
       <div><dt>Altitude</dt><dd>≈ {{ (Math.round(etat.alt / 100) * 100).toLocaleString('fr-FR') }} m</dd></div>
     </dl>
 
-    <div ref="piste" class="piste" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up">
+    <div ref="piste" class="piste" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up">
       <span class="nuit-bande" aria-hidden="true" />
       <span class="rempli" :style="{ width: p * 100 + '%' }" />
       <span

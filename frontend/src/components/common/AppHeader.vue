@@ -5,6 +5,7 @@
       <div class="nav-links">
         <RouterLink class="lien" to="/museum">Le musée</RouterLink>
         <RouterLink class="lien optionnel" to="/museum/salle/salle-1">Première salle</RouterLink>
+        <RouterLink class="lien" to="/museum/salle/boutique">Boutique</RouterLink>
         <RouterLink class="lien" to="/about">À propos</RouterLink>
       </div>
     </nav>

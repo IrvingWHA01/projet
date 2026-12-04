@@ -65,11 +65,15 @@ const position = computed(() => props.liste.findIndex(x => x.id === props.expo?.
 const precedente = computed(() => props.liste[position.value - 1] ?? null)
 const suivante = computed(() => props.liste[position.value + 1] ?? null)
 
-function clicFond(ev) { if (ev.target === dialog.value) dialog.value.close() }
+// Fermeture au clic sur le fond, seulement si le geste a commencé sur le fond :
+// glisser un curseur et relâcher hors de la fiche ne doit pas la fermer
+let departFond = false
+function debutFond(ev) { departFond = ev.target === dialog.value }
+function clicFond(ev) { if (departFond && ev.target === dialog.value) dialog.value.close(); departFond = false }
 </script>
 
 <template>
-  <dialog ref="dialog" class="fiche" aria-labelledby="fiche-titre" @close="emit('fermer')" @click="clicFond">
+  <dialog ref="dialog" class="fiche" aria-labelledby="fiche-titre" @close="emit('fermer')" @pointerdown="debutFond" @click="clicFond">
     <article v-if="expo" ref="contenu" class="contenu">
       <div v-if="enActivite" class="visuel interactif">
         <component :is="composants[activite.composant]" :key="expo.id + essai" :expo="expo" :photographier="photographier" @termine="terminer" />

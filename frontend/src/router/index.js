@@ -5,7 +5,12 @@ import { salleDeLAnnee } from '../data/salles'
 
 export default createRouter({
   history: createWebHistory(),
-  scrollBehavior: () => ({ top: 0 }),
+  // Ancres internes (#section) : on va à la section ; sinon, haut de page
+  scrollBehavior: (to, from, sauve) => {
+    if (sauve) return sauve
+    if (to.hash) return { el: to.hash, top: 120 }
+    return { top: 0 }
+  },
   routes: [
     {
       path: '/',
@@ -21,11 +26,15 @@ export default createRouter({
             return salle ? `/museum/salle/${salle.id}` : '/museum'
           }
         },
-        { path: 'about', component: () => import('../views/AboutView.vue') }
+        { path: 'about', component: () => import('../views/AboutView.vue') },
+        // Démo en ligne du composant du défi Litha Espresso
+        { path: 'cafe', component: () => import('../views/CafeView.vue') }
       ]
     },
     // Salle en plein écran (sans en-tête ni pied de page)
     { path: '/museum/salle/:id', component: () => import('../views/RoomView.vue'), props: true },
+    // La boutique est une salle du parcours : les fiches produits s’ouvrent dans la salle
+    { path: '/boutique', redirect: '/museum/salle/boutique' },
     { path: '/:pathMatch(.*)*', redirect: '/' }
   ]
 })

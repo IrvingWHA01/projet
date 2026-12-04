@@ -37,6 +37,8 @@ function revenir() {
 function down(e) {
   if (ouvert.value) return
   cancelAnimationFrame(retour)
+  e.preventDefault()                       // pas de sélection de texte pendant le glisser
+  e.currentTarget.focus({ preventScroll: true })
   e.currentTarget.setPointerCapture(e.pointerId)
   depart = { x: e.clientX, p: p.value }
   glisse.value = true
@@ -98,6 +100,7 @@ const decalage = computed(() => `translateX(${(p.value * maxPx()).toFixed(1)}px)
               @pointermove="move"
               @pointerup="up"
               @pointercancel="up"
+              @lostpointercapture="up"
               @keydown="touche"
             >
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h13M12 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg>

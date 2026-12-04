@@ -23,6 +23,7 @@ function verifier() {
   if (!fini && p.value >= 0.85) { fini = true; setTimeout(() => emit('termine'), 600) }
 }
 function down(e) {
+  e.preventDefault()                       // pas de glisser-déposer d’image ni de sélection : le geste irait jusqu’au bout
   zone.value.setPointerCapture(e.pointerId)
   glisse.value = true
   majDepuis(e.clientX)
@@ -55,6 +56,7 @@ const ions = Array.from({ length: 14 }, (_, i) => ({ x: 120 + i * 27 + (i % 3) *
       @pointermove="move"
       @pointerup="up"
       @pointercancel="up"
+      @lostpointercapture="up"
     >
       <!-- Dessous : la coupe -->
       <svg class="coupe" viewBox="0 0 600 600" role="img" aria-label="Coupe du module : anode, électrolyte solide, cathode">

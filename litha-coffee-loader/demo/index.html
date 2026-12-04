@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Démo – chronos-litha-coffee-loader</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; color: #000a0a; background: #f6f1ea; }
+  main { max-width: 640px; margin: 0 auto; padding: 40px 20px; display: grid; gap: 20px; }
+  h1 { margin: 0; color: #165c2e; }
+  fieldset { border: 1px solid #d8cfc2; border-radius: 10px; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 12px 18px; }
+  label { display: inline-flex; gap: 6px; align-items: center; min-height: 32px; }
+  button { min-height: 44px; padding: 10px 20px; border: 0; border-radius: 99px; background: #165c2e; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #c5831a; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Litha Coffee Loader</h1>
+  <p>Une fenêtre de chargement où le verre se remplit au rythme du chargement.</p>
+  <fieldset><legend>Boisson</legend>
+    <label><input type="radio" name="b" value="espresso" checked> Espresso</label>
+    <label><input type="radio" name="b" value="allonge"> Café allongé</label>
+    <label><input type="radio" name="b" value="cappuccino"> Cappuccino</label>
+  </fieldset>
+  <fieldset><legend>Chargement</legend>
+    <label><input type="radio" name="m" value="reel" checked> Vraie progression (≈ 6 s)</label>
+    <label><input type="radio" name="m" value="inconnu"> Durée inconnue (≈ 7 s)</label>
+  </fieldset>
+  <p><button id="go">Préparer un café</button></p>
+</main>
+<script type="module">
+  import { CoffeeLoader } from '../src/index.js'
+  const loader = new CoffeeLoader({ dismissible: true })
+  document.getElementById('go').addEventListener('click', () => {
+    const boisson = document.querySelector('[name=b]:checked').value
+    const reel = document.querySelector('[name=m]:checked').value === 'reel'
+    loader.show({ drink: boisson, progress: reel ? 0 : undefined })
+    if (reel) {
+      let p = 0
+      const t = setInterval(() => {
+        if (!loader.isOpen) return clearInterval(t)
+        p += 4 + Math.random() * 8
+        if (p >= 100) { clearInterval(t); loader.complete() } else loader.setProgress(p)
+      }, 450)
+    } else setTimeout(() => loader.isOpen && loader.complete(), 7000)
+  })
+</script>
+</body>
+</html>
