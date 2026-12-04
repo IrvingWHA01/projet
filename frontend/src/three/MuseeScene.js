@@ -1,116 +1,219 @@
 /**
  * CHRONOS — Salle du musée en 3D à la première personne (three.js)
  * ----------------------------------------------------------------
- * Une salle = un volume de 12 × 14 m, hauteur 4,6 m :
- *   - mur du fond : fenêtres + porte vers la salle suivante
- *   - mur d’entrée : porte vers la salle précédente
- *   - socle central : hologramme flottant (emplacement « socle »)
- *   - murs gauche / droit : panneaux bleus (« murGauche », « murDroit »)
+ * Galerie lumineuse de 12 × 14 m (hauteur 4,6 m) :
+ *   - fenêtres hautes (fond et mur droit) : le soleil dessine des taches sur le sol
+ *   - sol en béton ciré avec reflets
+ *   - socle central : verre, anneau lumineux et objet en « hologramme »
+ *   - panneaux bleu nuit sur les murs gauche et droit
+ *   - portes : salle suivante au fond, salle précédente derrière soi
  *
  * Commandes : glisser pour regarder, ZQSD / WASD / flèches pour marcher,
- * clic sur une œuvre pour l’examiner, clic sur le sol pour s’y rendre,
- * franchir une porte pour changer de salle.
+ * clic sur une œuvre pour l’examiner, clic sur le sol pour s’y rendre.
  */
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 
 const L = 12, P = 14, H = 4.6
 const X = L / 2, Z = P / 2
 const OEIL = 1.65
-const BLEU = 0x2343c0
-const PORTE_SUIVANTE_X = 3.4
+const NUIT = 0x0f1f45
+const PORTE_X = 3.4
 const PORTE_L = 1.9, PORTE_H = 2.9
-const SOCLE = { x: 0, z: -1, l: 1.3, h: 1.1 }
+const SOCLE = { x: 0, z: -1, l: 1.4, h: 0.95, verre: 0.12 }
+const PANNEAU = { l: 3.6, h: 2.2, y: 1.75, z: -1 }
+const FENETRE = { bas: 3.25, haut: 4.45 }
+
+const SERIF = '"Cormorant Garamond", Georgia, serif'
+const SANS = '"Manrope Variable", system-ui, sans-serif'
 
 /* ------------------------------------------------------------------ */
-/* Textures dessinées dans un canvas                                    */
+/* Textures dessinées                                                  */
 /* ------------------------------------------------------------------ */
-function canvasTexture(w, h, dessiner, { repeat } = {}) {
+function toile(w, h, dessiner, { repeat, srgb = true } = {}) {
   const c = document.createElement('canvas')
   c.width = w; c.height = h
   dessiner(c.getContext('2d'), w, h)
   const t = new THREE.CanvasTexture(c)
-  t.colorSpace = THREE.SRGBColorSpace
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace
   t.anisotropy = 8
   if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat) }
   return t
 }
 
-const terrazzo = () => canvasTexture(1024, 1024, (g, w, h) => {
-  g.fillStyle = '#ccb5a4'; g.fillRect(0, 0, w, h)
-  const couleurs = ['#b8a090', '#9a8679', '#efe5da', '#c9ab9b', '#a3958c', '#e2cfc0']
-  for (let i = 0; i < 14000; i++) {
-    g.fillStyle = couleurs[i % couleurs.length]
-    g.globalAlpha = 0.45 + Math.random() * 0.5
-    const r = Math.random() < 0.97 ? 0.6 + Math.random() * 1.6 : 2 + Math.random() * 3
-    g.beginPath(); g.arc(Math.random() * w, Math.random() * h, r, 0, Math.PI * 2); g.fill()
-  }
-}, { repeat: [L / 3, P / 3] })
+const hasard = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647 })()
 
-const ciel = () => canvasTexture(2048, 256, (g, w, h) => {
-  const d = g.createLinearGradient(0, 0, 0, h)
-  d.addColorStop(0, '#bfdff4'); d.addColorStop(1, '#eef8fc')
-  g.fillStyle = d; g.fillRect(0, 0, w, h)
-  for (let i = 0; i < 26; i++) {
-    const x = (i / 26) * w + Math.random() * 60, y = h * (0.55 + Math.random() * 0.4), r = 50 + Math.random() * 60
-    const v = g.createRadialGradient(x, y, 0, x, y, r)
-    const c = ['#5f8f3f', '#7fae4d', '#93be5c', '#4d7a35'][i % 4]
-    v.addColorStop(0, c); v.addColorStop(0.7, c + 'cc'); v.addColorStop(1, c + '00')
-    g.fillStyle = v; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill()
+const beton = () => toile(1024, 1024, (g, w, h) => {
+  g.fillStyle = '#c9bcae'; g.fillRect(0, 0, w, h)
+  for (let i = 0; i < 260; i++) {
+    const x = hasard() * w, y = hasard() * h, r = 40 + hasard() * 160
+    const d = g.createRadialGradient(x, y, 0, x, y, r)
+    const c = hasard() < 0.5 ? '170,156,142' : '222,212,200'
+    d.addColorStop(0, `rgba(${c},0.22)`); d.addColorStop(1, `rgba(${c},0)`)
+    g.fillStyle = d; g.fillRect(x - r, y - r, 2 * r, 2 * r)
   }
+  for (let i = 0; i < 9000; i++) {
+    g.fillStyle = hasard() < 0.5 ? 'rgba(120,104,92,0.35)' : 'rgba(245,238,228,0.5)'
+    g.fillRect(hasard() * w, hasard() * h, 1 + hasard() * 1.5, 1 + hasard() * 1.5)
+  }
+}, { repeat: [3, 3.5] })
+
+const arbres = () => toile(2048, 384, (g, w, h) => {
+  const d = g.createLinearGradient(0, 0, 0, h)
+  d.addColorStop(0, '#fff3d6'); d.addColorStop(0.5, '#d9ecf5'); d.addColorStop(1, '#eaf4f2')
+  g.fillStyle = d; g.fillRect(0, 0, w, h)
+  g.filter = 'blur(3px)'
+  const verts = ['#6e8f3a', '#8fae4a', '#a8c15c', '#56762e', '#c9cf6a', '#7d9a40']
+  for (let i = 0; i < 900; i++) {
+    const x = hasard() * w, y = h * (0.15 + hasard() * 0.95), r = 6 + hasard() * 26
+    g.fillStyle = verts[i % verts.length]
+    g.globalAlpha = 0.55 + hasard() * 0.45
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill()
+  }
+  g.filter = 'none'; g.globalAlpha = 1
+  for (let i = 0; i < 18; i++) {
+    g.strokeStyle = 'rgba(80,60,40,0.55)'; g.lineWidth = 3 + hasard() * 5
+    const x = hasard() * w
+    g.beginPath(); g.moveTo(x, h); g.lineTo(x + (hasard() - 0.5) * 60, h * 0.35); g.stroke()
+  }
+  const soleil = g.createRadialGradient(w * 0.75, 0, 0, w * 0.75, 0, w * 0.5)
+  soleil.addColorStop(0, 'rgba(255,240,200,0.65)'); soleil.addColorStop(1, 'rgba(255,240,200,0)')
+  g.fillStyle = soleil; g.fillRect(0, 0, w, h)
 })
 
-const halo = couleur => canvasTexture(256, 256, (g, w) => {
+/** Masque de feuillage pour le soleil (taches de lumière tamisée). */
+const feuillage = () => toile(512, 512, (g, w, h) => {
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h)
+  g.filter = 'blur(6px)'
+  for (let i = 0; i < 130; i++) {
+    g.fillStyle = `rgba(40,40,40,${0.25 + hasard() * 0.45})`
+    g.beginPath(); g.arc(hasard() * w, hasard() * h, 8 + hasard() * 30, 0, Math.PI * 2); g.fill()
+  }
+}, { srgb: false })
+
+const halo = (couleur, fin = 'rgba(0,0,0,0)') => toile(256, 256, (g, w) => {
   const d = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2)
-  d.addColorStop(0, couleur); d.addColorStop(1, 'rgba(0,0,0,0)')
+  d.addColorStop(0, couleur); d.addColorStop(1, fin)
   g.fillStyle = d; g.fillRect(0, 0, w, w)
 })
 
-/** Étiquette : texte sur fond arrondi (ou transparent), avec un « + » cerclé. */
-function etiquette(texte, { fond = '#f5efe4', couleur = '#1a2440', plus = true, largeur = 1024, hauteur = 128 } = {}) {
-  return canvasTexture(largeur, hauteur, (g, w, h) => {
-    if (fond) {
-      g.fillStyle = fond
-      g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, h / 2 - 4); g.fill()
-    }
-    let taille = h * 0.42
-    const place = w - (plus ? h * 1.6 : h * 0.8)
-    do { g.font = `700 ${taille}px Arial, Helvetica, sans-serif`; taille -= 2 } while (g.measureText(texte).width > place && taille > 12)
-    const tw = g.measureText(texte).width
-    const total = tw + (plus ? h * 0.55 : 0)
-    const x0 = (w - total) / 2
-    g.fillStyle = couleur; g.textBaseline = 'middle'
-    g.fillText(texte, x0, h / 2 + 2)
-    if (plus) {
-      const cx = x0 + tw + h * 0.32, r = h * 0.17
-      g.strokeStyle = couleur; g.lineWidth = h * 0.035
-      g.beginPath(); g.arc(cx, h / 2, r, 0, Math.PI * 2); g.stroke()
-      g.beginPath(); g.moveTo(cx - r * 0.5, h / 2); g.lineTo(cx + r * 0.5, h / 2)
-      g.moveTo(cx, h / 2 - r * 0.5); g.lineTo(cx, h / 2 + r * 0.5); g.stroke()
-    }
-  })
+function lignes(g, texte, largeur) {
+  const mots = texte.split(' '), res = []
+  let l = ''
+  for (const m of mots) {
+    const essai = l ? `${l} ${m}` : m
+    if (g.measureText(essai).width > largeur && l) { res.push(l); l = m } else l = essai
+  }
+  if (l) res.push(l)
+  return res
 }
 
-const libelle = e => `${e.annee} · ${e.titre}`
+function plusCercle(g, cx, cy, r, couleur, epaisseur) {
+  g.strokeStyle = couleur; g.lineWidth = epaisseur
+  g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke()
+  g.beginPath(); g.moveTo(cx - r * 0.45, cy); g.lineTo(cx + r * 0.45, cy)
+  g.moveTo(cx, cy - r * 0.45); g.lineTo(cx, cy + r * 0.45); g.stroke()
+}
 
-/** Matériau « hologramme » : teinte cyan et lignes de balayage, en suivant la transparence de l’image. */
+/** Face d’un panneau mural : dégradé bleu nuit, texte à droite. */
+const facePanneau = expo => toile(2048, 1252, (g, w, h) => {
+  const d = g.createRadialGradient(w * 0.3, h * 0.48, 0, w * 0.3, h * 0.48, w * 0.75)
+  if (expo.concept) { d.addColorStop(0, '#1d5f7c'); d.addColorStop(0.55, '#0c2a45'); d.addColorStop(1, '#06121f') }
+  else { d.addColorStop(0, '#2c55ad'); d.addColorStop(0.55, '#13296a'); d.addColorStop(1, '#0a1638') }
+  g.fillStyle = d; g.fillRect(0, 0, w, h)
+  g.strokeStyle = 'rgba(255,255,255,0.10)'; g.lineWidth = 6
+  g.strokeRect(28, 28, w - 56, h - 56)
+
+  const x = w * 0.6, larg = w * 0.34
+  g.fillStyle = expo.concept ? '#7fe9ff' : 'rgba(255,255,255,0.62)'
+  g.font = `600 44px ${SANS}`
+  g.letterSpacing = '8px'
+  g.fillText(expo.concept ? `${expo.annee} · CONCEPT` : String(expo.annee), x, h * 0.3)
+  g.letterSpacing = '0px'
+  g.fillStyle = '#ffffff'
+  let taille = 118
+  let ls
+  do { g.font = `600 ${taille}px ${SERIF}`; ls = lignes(g, expo.titre, larg); taille -= 6 } while (ls.length > 3 && taille > 60)
+  ls.forEach((l, i) => g.fillText(l, x, h * 0.3 + 40 + (i + 1) * taille * 1.02))
+  const yFin = h * 0.3 + 40 + ls.length * taille * 1.02
+  g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x, yFin + 50, 120, 3)
+  g.fillStyle = 'rgba(255,255,255,0.7)'
+  g.font = `500 40px ${SANS}`
+  g.fillText(expo.categorie, x, yFin + 120)
+  plusCercle(g, x + 44, h * 0.82, 40, '#ffffff', 5)
+})
+
+/** Titre peint sur le mur gauche : « 2009–2011 | Fabriquer et voler autrement ». */
+const titreMural = (annees, titre) => toile(2048, 360, (g, w, h) => {
+  g.fillStyle = '#152a5c'
+  g.font = `300 190px ${SANS}`
+  g.textBaseline = 'middle'
+  g.fillText(annees, 20, h / 2)
+  const aw = g.measureText(annees).width
+  g.fillRect(aw + 70, h * 0.2, 4, h * 0.6)
+  g.font = `600 92px ${SERIF}`
+  const ls = lignes(g, titre, w - aw - 160)
+  ls.slice(0, 2).forEach((l, i) => g.fillText(l, aw + 120, h / 2 + (i - (Math.min(ls.length, 2) - 1) / 2) * 96))
+})
+
+/** Plaque en métal brossé sur le socle. */
+const plaqueMetal = expo => toile(1024, 260, (g, w, h) => {
+  const d = g.createLinearGradient(0, 0, w, h)
+  d.addColorStop(0, '#d9dde2'); d.addColorStop(0.5, '#f4f5f7'); d.addColorStop(1, '#b9bfc7')
+  g.fillStyle = d; g.fillRect(0, 0, w, h)
+  for (let y = 0; y < h; y += 2) { g.fillStyle = `rgba(0,0,0,${hasard() * 0.05})`; g.fillRect(0, y, w, 1) }
+  g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4)
+  g.fillStyle = '#1b2235'
+  let t = 60
+  do { g.font = `600 ${t}px ${SERIF}`; t -= 2 } while (g.measureText(expo.titre).width > w - 80 && t > 26)
+  g.textAlign = 'center'
+  g.fillText(expo.titre, w / 2, h * 0.5)
+  g.fillStyle = '#5a6276'
+  g.font = `600 30px ${SANS}`
+  g.letterSpacing = '6px'
+  g.fillText(expo.concept ? `${expo.annee} · CONCEPT` : String(expo.annee), w / 2, h * 0.78)
+})
+
+/** Panneau lumineux au fond d’un couloir de porte. */
+const panneauPorte = (texte, annees, sens) => toile(1024, 620, (g, w, h) => {
+  g.fillStyle = 'rgba(12,22,48,0.86)'
+  g.beginPath(); g.roundRect(0, 0, w, h, 40); g.fill()
+  const cx = w / 2, cy = h * 0.33, r = 92
+  g.fillStyle = '#2f5be0'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill()
+  g.strokeStyle = '#fff'; g.lineWidth = 12; g.lineCap = 'round'; g.lineJoin = 'round'
+  const s = sens
+  g.beginPath(); g.moveTo(cx - 42 * s, cy); g.lineTo(cx + 42 * s, cy)
+  g.moveTo(cx + 10 * s, cy - 32); g.lineTo(cx + 42 * s, cy); g.lineTo(cx + 10 * s, cy + 32); g.stroke()
+  g.textAlign = 'center'; g.fillStyle = '#ffffff'
+  g.font = `600 74px ${SANS}`
+  g.fillText(texte, cx, h * 0.7)
+  g.fillStyle = 'rgba(255,255,255,0.72)'
+  g.font = `500 64px ${SERIF}`
+  g.fillText(annees, cx, h * 0.86)
+})
+
+/* ------------------------------------------------------------------ */
+/* Matériau hologramme (concepts)                                      */
+/* ------------------------------------------------------------------ */
 function materiauHologramme() {
   return new THREE.ShaderMaterial({
-    uniforms: { map: { value: null }, temps: { value: 0 } },
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    toneMapped: false,
-    vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    uniforms: { map: { value: null }, temps: { value: 0 }, opacite: { value: 0 } },
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `
-      uniform sampler2D map; uniform float temps; varying vec2 vUv;
+      uniform sampler2D map; uniform float temps; uniform float opacite; varying vec2 vUv;
       void main() {
         vec4 c = texture2D(map, vUv);
         if (c.a < 0.04) discard;
-        float ligne = 0.78 + 0.22 * step(0.5, fract(vUv.y * 110.0 - temps * 1.5));
-        float scintille = 0.94 + 0.06 * sin(temps * 23.0);
-        vec3 teinte = mix(c.rgb, vec3(0.42, 0.93, 1.0), 0.38) * ligne * scintille + vec3(0.03, 0.12, 0.16);
-        gl_FragColor = vec4(teinte, c.a * 0.9);
+        float ligne = 0.8 + 0.2 * step(0.5, fract(vUv.y * 110.0 - temps * 1.5));
+        float scintille = 0.95 + 0.05 * sin(temps * 23.0);
+        vec3 teinte = mix(c.rgb, vec3(0.45, 0.9, 1.0), 0.35) * ligne * scintille + vec3(0.02, 0.1, 0.14);
+        gl_FragColor = vec4(teinte, c.a * 0.92 * opacite);
         #include <colorspace_fragment>
       }`
   })
@@ -118,54 +221,79 @@ function materiauHologramme() {
 
 /* ------------------------------------------------------------------ */
 export class MuseeScene {
-  constructor(canvas, { salle, expos, precedente, suivante, libellePrecedente, libelleSuivante, reduit, callbacks }) {
+  /** Charge les polices avant de dessiner les textes, puis crée la scène. */
+  static async creer(canvas, options) {
+    await Promise.all([
+      document.fonts.load(`600 80px ${SERIF}`),
+      document.fonts.load(`300 80px ${SANS}`),
+      document.fonts.load(`600 80px ${SANS}`)
+    ]).catch(() => {})
+    return new MuseeScene(canvas, options)
+  }
+
+  constructor(canvas, { titreSalle, anneesSalle, expos, precedente, suivante, libellePrecedente, libelleSuivante, reduit, qualite, callbacks }) {
     this.canvas = canvas
     this.cb = callbacks
     this.reduit = reduit
+    this.haute = qualite === 'haute'
     this.cibles = []
     this.animes = []
     this.cles = new Set()
     this.pause = false
     this.sortie = false
     this.yaw = 0
-    this.pitch = -0.04
+    this.pitch = -0.03
     this.vitesse = new THREE.Vector3()
     this.cible = null
     this.survole = null
-    this.horloge = new THREE.Clock()
+    this.vol = null
+    this.apparition = -1
     this.portes = { precedente, suivante }
+    this.points = {}
+    this.horloge = new THREE.Clock()
 
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }))
-    r.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    r.setPixelRatio(Math.min(window.devicePixelRatio, this.haute ? 2 : 1.5))
     r.outputColorSpace = THREE.SRGBColorSpace
-    r.toneMapping = THREE.ACESFilmicToneMapping
-    r.toneMappingExposure = 0.92
+    r.toneMapping = THREE.NeutralToneMapping
+    r.toneMappingExposure = 1.0
     r.shadowMap.enabled = true
     r.shadowMap.type = THREE.PCFSoftShadowMap
 
     const s = (this.scene = new THREE.Scene())
-    s.background = new THREE.Color(0xece7df)
+    s.background = new THREE.Color(0xe8dfd2)
+    s.fog = new THREE.Fog(0xe8dfd2, 16, 34)
     const pmrem = new THREE.PMREMGenerator(r)
     s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
-    s.environmentIntensity = 0.35
+    s.environmentIntensity = 0.3
     pmrem.dispose()
 
-    this.camera = new THREE.PerspectiveCamera(68, 1, 0.05, 80)
+    this.camera = new THREE.PerspectiveCamera(66, 1, 0.05, 80)
     this.camera.rotation.order = 'YXZ'
 
-    this.chargeur = new THREE.LoadingManager(() => this.cb.charge?.())
+    this.chargeur = new THREE.LoadingManager(() => {
+      this.cb.charge?.()
+      this.apparition = 0
+    })
     this.loader = new THREE.TextureLoader(this.chargeur)
 
-    this.construireSalle(precedente, suivante, libellePrecedente, libelleSuivante)
+    this.construireSalle(titreSalle, anneesSalle, libellePrecedente, libelleSuivante)
     for (const { place, expo } of expos) {
       if (place === 'socle') this.ajouterSocle(expo)
       else this.ajouterPanneau(expo, place === 'murGauche' ? -1 : 1)
     }
-    if (!expos.length) this.cb.charge?.()
+    if (!expos.length) { this.cb.charge?.(); this.apparition = 0 }
 
-    // Entrée dans la salle : on part du seuil de la porte et on avance.
-    this.entree = { t: 0, duree: reduit ? 0 : 1.9, de: Z + 0.6, a: Z - 2.4 }
+    this.entree = { t: 0, duree: reduit ? 0 : 2.2, de: Z + 0.7, a: Z - 2.6 }
     this.camera.position.set(0, OEIL, this.entree.duree ? this.entree.de : this.entree.a)
+
+    if (this.haute) {
+      this.composer = new EffectComposer(r)
+      this.composer.addPass(new RenderPass(s, this.camera))
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.32, 0.55, 0.9)
+      this.composer.addPass(this.bloom)
+      this.composer.addPass(new OutputPass())
+    }
 
     this.raycaster = new THREE.Raycaster()
     this.pointeur = new THREE.Vector2()
@@ -177,128 +305,181 @@ export class MuseeScene {
   }
 
   /* ----------------------------- Construction ----------------------------- */
-  construireSalle(precedente, suivante, libPrec, libSuiv) {
+  construireSalle(titreSalle, anneesSalle, libPrec, libSuiv) {
     const s = this.scene
-    const mur = new THREE.MeshStandardMaterial({ color: 0xebe4d8, roughness: 0.93 })
-    const blanc = new THREE.MeshStandardMaterial({ color: 0xf7f4ee, roughness: 0.9 })
-    const bleu = new THREE.MeshStandardMaterial({ color: BLEU, roughness: 0.45 })
+    const mur = new THREE.MeshStandardMaterial({ color: 0xf1ebe1, roughness: 0.95 })
+    const blanc = new THREE.MeshStandardMaterial({ color: 0xf6f2ea, roughness: 0.9 })
+    const nuit = new THREE.MeshStandardMaterial({ color: NUIT, roughness: 0.4, metalness: 0.1 })
+    const noir = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.5, metalness: 0.4 })
+    this.matNuit = nuit
 
-    // Sol en terrazzo poli
-    const sol = new THREE.Mesh(new THREE.PlaneGeometry(L, P), new THREE.MeshStandardMaterial({ map: terrazzo(), roughness: 0.32 }))
+    // Sol : reflet (miroir) sous une couche de béton ciré semi-transparente
+    if (this.haute) {
+      const miroir = new Reflector(new THREE.PlaneGeometry(L, P + 6), {
+        textureWidth: 1024, textureHeight: 1024, color: 0x9a9088, clipBias: 0.003
+      })
+      miroir.rotation.x = -Math.PI / 2
+      s.add(miroir)
+    }
+    const sol = new THREE.Mesh(
+      new THREE.PlaneGeometry(L, P),
+      new THREE.MeshStandardMaterial({ map: beton(), roughness: 0.55, transparent: this.haute, opacity: this.haute ? 0.8 : 1 })
+    )
     sol.rotation.x = -Math.PI / 2
+    sol.position.y = 0.002
     sol.receiveShadow = true
     sol.userData = { type: 'sol' }
     s.add(sol); this.cibles.push(sol)
 
-    // Plafond + poutres
+    // Plafond et poutres
     const plafond = new THREE.Mesh(new THREE.PlaneGeometry(L, P), blanc)
     plafond.rotation.x = Math.PI / 2; plafond.position.y = H
+    plafond.castShadow = true
     s.add(plafond)
-    for (let x = -X + 1; x < X; x += 1.45) {
-      const p = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, P), blanc)
-      p.position.set(x, H - 0.16, 0); p.castShadow = true
+    for (let z = -Z + 1; z < Z; z += 1.6) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(L, 0.34, 0.26), blanc)
+      p.position.set(0, H - 0.17, z); p.castShadow = true
       s.add(p)
     }
 
-    // Murs latéraux
-    for (const sens of [-1, 1]) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(P, H), mur)
-      m.position.set(sens * X, H / 2, 0); m.rotation.y = -sens * Math.PI / 2
-      m.receiveShadow = true
+    // Murs : fond (porte + fenêtres) et droit (fenêtres) laissent passer le soleil
+    const rect = (x, y, w, h) => new THREE.Path([new THREE.Vector2(x, y), new THREE.Vector2(x, y + h), new THREE.Vector2(x + w, y + h), new THREE.Vector2(x + w, y)])
+    const plein = (w) => new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(w / 2, H), new THREE.Vector2(-w / 2, H)])
+
+    const fond = plein(L)
+    fond.holes.push(rect(PORTE_X - PORTE_L / 2, 0, PORTE_L, PORTE_H))
+    fond.holes.push(rect(-X + 0.5, FENETRE.bas, L - 1, FENETRE.haut - FENETRE.bas))
+    this.ajouterMur(fond, mur, new THREE.Vector3(0, 0, -Z), 0)
+
+    const droit = plein(P)
+    droit.holes.push(rect(-Z + 0.5, FENETRE.bas, P - 1, FENETRE.haut - FENETRE.bas))
+    this.ajouterMur(droit, mur, new THREE.Vector3(X, 0, 0), -Math.PI / 2)
+
+    this.ajouterMur(plein(P), mur, new THREE.Vector3(-X, 0, 0), Math.PI / 2)
+
+    const entree = plein(L)
+    entree.holes.push(rect(-PORTE_L / 2, 0, PORTE_L, PORTE_H))
+    this.ajouterMur(entree, mur, new THREE.Vector3(0, 0, Z), Math.PI)
+
+    // Paysage derrière les fenêtres + montants
+    const vitreFond = new THREE.Mesh(new THREE.PlaneGeometry(L, 1.6), new THREE.MeshBasicMaterial({ map: arbres(), toneMapped: false, fog: false }))
+    vitreFond.position.set(0, 3.85, -Z - 0.15)
+    s.add(vitreFond)
+    const vitreDroite = new THREE.Mesh(new THREE.PlaneGeometry(P, 1.6), new THREE.MeshBasicMaterial({ map: arbres(), toneMapped: false, fog: false }))
+    vitreDroite.position.set(X + 0.15, 3.85, 0); vitreDroite.rotation.y = -Math.PI / 2
+    s.add(vitreDroite)
+    const montant = (x, z, rot) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.09, FENETRE.haut - FENETRE.bas, 0.18), blanc)
+      m.position.set(x, (FENETRE.bas + FENETRE.haut) / 2, z); m.rotation.y = rot; m.castShadow = true
       s.add(m)
-      const plinthe = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.12, P), blanc)
-      plinthe.position.set(sens * (X - 0.02), 0.06, 0)
-      s.add(plinthe)
+    }
+    for (let x = -X + 0.5; x <= X - 0.49; x += (L - 1) / 7) montant(x, -Z, 0)
+    for (let z = -Z + 0.5; z <= Z - 0.49; z += (P - 1) / 8) montant(X, z, Math.PI / 2)
+
+    // Plinthes
+    for (const sens of [-1, 1]) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.1, P), blanc)
+      p.position.set(sens * (X - 0.015), 0.05, 0)
+      s.add(p)
     }
 
-    // Mur du fond : porte suivante + bandeau de fenêtres
-    const fond = new THREE.Shape([new THREE.Vector2(-X, 0), new THREE.Vector2(X, 0), new THREE.Vector2(X, H), new THREE.Vector2(-X, H)])
-    fond.holes.push(this.rectangle(PORTE_SUIVANTE_X - PORTE_L / 2, 0, PORTE_L, PORTE_H))
-    fond.holes.push(this.rectangle(-X + 0.6, 3.5, L - 1.2, 0.8))
-    const murFond = new THREE.Mesh(new THREE.ShapeGeometry(fond), mur)
-    murFond.position.z = -Z; murFond.receiveShadow = true
-    s.add(murFond)
-    const vitre = new THREE.Mesh(new THREE.PlaneGeometry(L, 1.2), new THREE.MeshBasicMaterial({ map: ciel(), toneMapped: false }))
-    vitre.position.set(0, 3.9, -Z - 0.06)
-    s.add(vitre)
-    for (let x = -X + 0.6; x <= X - 0.6 + 0.01; x += (L - 1.2) / 8) {
-      const montant = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.8, 0.1), blanc)
-      montant.position.set(x, 3.9, -Z)
-      s.add(montant)
+    // Titre de la salle peint sur le mur gauche
+    const titre = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.6, 0.81),
+      new THREE.MeshBasicMaterial({ map: titreMural(anneesSalle, titreSalle), transparent: true, depthWrite: false })
+    )
+    titre.position.set(-X + 0.01, 3.4, PANNEAU.z + 0.4)
+    titre.rotation.y = Math.PI / 2
+    s.add(titre)
+
+    // Portes
+    this.ajouterPorte({ x: PORTE_X, z: -Z, retourne: false, cible: this.portes.suivante, texte: this.portes.suivante ? 'Salle suivante' : 'Retour au hall', annees: libSuiv, sens: 1 }, nuit)
+    this.ajouterPorte({ x: 0, z: Z, retourne: true, cible: this.portes.precedente, texte: this.portes.precedente ? 'Salle précédente' : 'Retour au hall', annees: libPrec, sens: -1 }, nuit)
+
+    // Rails de spots au plafond
+    for (const sens of [-1, 1]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, P - 2), noir)
+      rail.position.set(sens * 3.2, H - 0.38, 0)
+      s.add(rail)
+      for (const z of [-3, -1, 1]) {
+        const spot = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.22, 20), noir)
+        spot.position.set(sens * 3.2, H - 0.52, z)
+        spot.rotation.z = sens * 0.9
+        s.add(spot)
+      }
     }
-
-    // Mur d’entrée : porte précédente
-    const entree = new THREE.Shape([new THREE.Vector2(-X, 0), new THREE.Vector2(X, 0), new THREE.Vector2(X, H), new THREE.Vector2(-X, H)])
-    entree.holes.push(this.rectangle(-PORTE_L / 2, 0, PORTE_L, PORTE_H))
-    const murEntree = new THREE.Mesh(new THREE.ShapeGeometry(entree), mur)
-    murEntree.rotation.y = Math.PI; murEntree.position.z = Z
-    s.add(murEntree)
-
-    this.ajouterPorte({ x: PORTE_SUIVANTE_X, z: -Z, sens: -1, cible: suivante, texte: `${libSuiv} →` }, bleu)
-    this.ajouterPorte({ x: 0, z: Z, sens: 1, cible: precedente, texte: `← ${libPrec}` }, bleu)
 
     // Lumières
-    s.add(new THREE.HemisphereLight(0xfff6e8, 0xb9a392, 0.75))
-    const soleil = new THREE.DirectionalLight(0xffe9c4, 2.6)
-    soleil.position.set(5, 11, -13)
+    s.add(new THREE.HemisphereLight(0xfff4e4, 0xa8917c, 1.25))
+    // Soleil : spot lointain avec un masque de feuillage, ombres par les fenêtres
+    const soleil = new THREE.SpotLight(0xffdca8, 5.5, 0, 0.42, 0.35, 0)
+    soleil.position.set(17, 13, -15)
+    soleil.target.position.set(-1.5, 0, 1.5)
+    soleil.map = feuillage()
     soleil.castShadow = true
-    soleil.shadow.mapSize.set(2048, 2048)
-    Object.assign(soleil.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 40 })
-    soleil.shadow.bias = -0.0004
-    soleil.shadow.radius = 5
-    s.add(soleil)
-    const lampe = new THREE.PointLight(0xfff4e2, 7, 9, 1.6)
-    lampe.position.set(SOCLE.x, 3.6, SOCLE.z)
-    s.add(lampe)
+    soleil.shadow.mapSize.set(this.haute ? 2048 : 1024, this.haute ? 2048 : 1024)
+    soleil.shadow.camera.near = 10; soleil.shadow.camera.far = 50
+    soleil.shadow.bias = -0.0003
+    soleil.shadow.radius = 6
+    s.add(soleil, soleil.target)
+    // Spots des panneaux et du socle
+    const spot = (de, vers, intensite) => {
+      const l = new THREE.SpotLight(0xfff0dc, intensite, 9, 0.5, 0.7, 1.4)
+      l.position.copy(de); l.target.position.copy(vers)
+      s.add(l, l.target)
+    }
+    spot(new THREE.Vector3(-3.2, H - 0.6, PANNEAU.z), new THREE.Vector3(-X, PANNEAU.y, PANNEAU.z), 18)
+    spot(new THREE.Vector3(3.2, H - 0.6, PANNEAU.z), new THREE.Vector3(X, PANNEAU.y, PANNEAU.z), 18)
+    spot(new THREE.Vector3(0, H - 0.3, SOCLE.z + 2), new THREE.Vector3(SOCLE.x, 1.2, SOCLE.z), 14)
 
     // Repère de destination (clic sur le sol)
     this.repere = new THREE.Mesh(
-      new THREE.RingGeometry(0.16, 0.22, 40),
-      new THREE.MeshBasicMaterial({ color: BLEU, transparent: true, opacity: 0, depthWrite: false })
+      new THREE.RingGeometry(0.16, 0.21, 48),
+      new THREE.MeshBasicMaterial({ color: 0x2f5be0, transparent: true, opacity: 0, depthWrite: false })
     )
-    this.repere.rotation.x = -Math.PI / 2; this.repere.position.y = 0.01
+    this.repere.rotation.x = -Math.PI / 2; this.repere.position.y = 0.012
     s.add(this.repere)
   }
 
-  rectangle(x, y, w, h) {
-    return new THREE.Path([new THREE.Vector2(x, y), new THREE.Vector2(x, y + h), new THREE.Vector2(x + w, y + h), new THREE.Vector2(x + w, y)])
+  ajouterMur(forme, materiau, position, rotation) {
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(forme), materiau)
+    m.position.copy(position); m.rotation.y = rotation
+    m.castShadow = m.receiveShadow = true
+    this.scene.add(m)
   }
 
-  ajouterPorte({ x, z, sens, cible, texte }, bleu) {
-    const s = this.scene
+  ajouterPorte({ x, z, retourne, cible, texte, annees, sens }, nuit) {
     const groupe = new THREE.Group()
     groupe.position.set(x, 0, z)
-    if (sens === 1) groupe.rotation.y = Math.PI
-    // Encadrement bleu
-    const e = 0.2
+    if (retourne) groupe.rotation.y = Math.PI
+    const e = 0.22
     for (const cote of [-1, 1]) {
-      const montant = new THREE.Mesh(new THREE.BoxGeometry(e, PORTE_H + e, 0.36), bleu)
+      const montant = new THREE.Mesh(new THREE.BoxGeometry(e, PORTE_H + e, 0.42), nuit)
       montant.position.set(cote * (PORTE_L / 2 + e / 2), (PORTE_H + e) / 2, 0)
-      montant.castShadow = true
       groupe.add(montant)
     }
-    const linteau = new THREE.Mesh(new THREE.BoxGeometry(PORTE_L + 2 * e, e, 0.36), bleu)
+    const linteau = new THREE.Mesh(new THREE.BoxGeometry(PORTE_L + 2 * e, e, 0.42), nuit)
     linteau.position.set(0, PORTE_H + e / 2, 0)
     groupe.add(linteau)
-    // Couloir lumineux derrière l’ouverture (aperçu de la salle voisine)
+    // Couloir chaud et lumineux
     const couloir = new THREE.Mesh(
-      new THREE.BoxGeometry(PORTE_L, PORTE_H, 2.6),
-      new THREE.MeshStandardMaterial({ color: 0xfff7ea, emissive: 0xfff0d6, emissiveIntensity: 0.6, side: THREE.BackSide, roughness: 1 })
+      new THREE.BoxGeometry(PORTE_L, PORTE_H, 2.8),
+      new THREE.MeshStandardMaterial({ color: 0xf6ead6, emissive: 0xffe6c2, emissiveIntensity: 0.55, side: THREE.BackSide, roughness: 1 })
     )
-    couloir.position.set(0, PORTE_H / 2, -1.3)
+    couloir.position.set(0, PORTE_H / 2, -1.4)
     couloir.userData = { type: 'porte', cible }
-    groupe.add(couloir)
-    this.cibles.push(couloir)
-    // Panneau indicateur
+    groupe.add(couloir); this.cibles.push(couloir)
     const panneau = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.2, 0.44),
-      new THREE.MeshBasicMaterial({ map: etiquette(texte, { fond: '#2343c0', couleur: '#ffffff', plus: false }), transparent: true, toneMapped: false })
+      new THREE.PlaneGeometry(1.3, 0.79),
+      new THREE.MeshBasicMaterial({ map: panneauPorte(texte, annees, sens), transparent: true, toneMapped: false })
     )
-    panneau.position.set(0, PORTE_H + e + 0.28, 0.2)
+    panneau.position.set(0, 1.75, -2.78)
     panneau.userData = { type: 'porte', cible }
-    groupe.add(panneau)
-    this.cibles.push(panneau)
-    s.add(groupe)
+    groupe.add(panneau); this.cibles.push(panneau)
+    const lumiere = new THREE.PointLight(0xffe2b8, 3, 4, 1.5)
+    lumiere.position.set(0, 2.4, -1.2)
+    groupe.add(lumiere)
+    this.scene.add(groupe)
   }
 
   chargerImage(url, mesh, hauteurMax, largeurMax) {
@@ -318,124 +499,159 @@ export class MuseeScene {
 
   ajouterSocle(expo) {
     const s = this.scene
-    const bleu = new THREE.MeshStandardMaterial({ color: BLEU, roughness: 0.42 })
-    const socle = new THREE.Mesh(new THREE.BoxGeometry(SOCLE.l, SOCLE.h, SOCLE.l), bleu)
+    const haut = SOCLE.h + SOCLE.verre
+    const socle = new THREE.Mesh(new THREE.BoxGeometry(SOCLE.l, SOCLE.h, SOCLE.l), this.matNuit)
     socle.position.set(SOCLE.x, SOCLE.h / 2, SOCLE.z)
     socle.castShadow = socle.receiveShadow = true
     socle.userData = { type: 'expo', expo }
     s.add(socle); this.cibles.push(socle)
 
-    const ombre = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.05, 1.05),
-      new THREE.MeshBasicMaterial({ map: halo('rgba(5,15,60,0.55)'), transparent: true, depthWrite: false })
+    // Dalle de verre + anneau lumineux
+    const verre = new THREE.Mesh(
+      new THREE.BoxGeometry(SOCLE.l + 0.1, SOCLE.verre, SOCLE.l + 0.1),
+      new THREE.MeshPhysicalMaterial({ color: 0xe8f3ff, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.42, clearcoat: 1, clearcoatRoughness: 0.05 })
     )
-    ombre.rotation.x = -Math.PI / 2
-    ombre.position.set(SOCLE.x, SOCLE.h + 0.004, SOCLE.z)
-    s.add(ombre)
+    verre.position.set(SOCLE.x, SOCLE.h + SOCLE.verre / 2, SOCLE.z)
+    s.add(verre)
+    const couleurAnneau = expo.concept ? 0x5feaff : 0x4c8dff
+    const anneau = new THREE.Mesh(
+      new THREE.TorusGeometry(0.5, 0.014, 12, 96),
+      new THREE.MeshBasicMaterial({ color: couleurAnneau, toneMapped: false })
+    )
+    anneau.rotation.x = Math.PI / 2
+    anneau.position.set(SOCLE.x, haut + 0.005, SOCLE.z)
+    s.add(anneau)
+    const lueurSol = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.4, 1.4),
+      new THREE.MeshBasicMaterial({ map: halo(expo.concept ? 'rgba(95,234,255,0.7)' : 'rgba(76,141,255,0.6)'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
+    )
+    lueurSol.rotation.x = -Math.PI / 2
+    lueurSol.position.set(SOCLE.x, haut + 0.006, SOCLE.z)
+    s.add(lueurSol)
 
     const plaque = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.15, 0.2),
-      new THREE.MeshBasicMaterial({ map: etiquette(libelle(expo)), transparent: true, toneMapped: false })
+      new THREE.PlaneGeometry(0.98, 0.25),
+      new THREE.MeshStandardMaterial({ map: plaqueMetal(expo), roughness: 0.35, metalness: 0.6 })
     )
-    plaque.position.set(SOCLE.x, SOCLE.h - 0.28, SOCLE.z + SOCLE.l / 2 + 0.005)
+    plaque.position.set(SOCLE.x, SOCLE.h * 0.55, SOCLE.z + SOCLE.l / 2 + 0.004)
     plaque.userData = { type: 'expo', expo }
     s.add(plaque); this.cibles.push(plaque)
 
-    // Hologramme : image plate, toujours tournée vers le visiteur
+    // Objet flottant, toujours tourné vers le visiteur
     const holo = new THREE.Group()
     holo.position.set(SOCLE.x, 0, SOCLE.z)
     const image = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
-      expo.concept
-        ? materiauHologramme()
-        : new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.04, toneMapped: false, side: THREE.DoubleSide })
+      expo.concept ? materiauHologramme() : new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, alphaTest: 0.04, toneMapped: false, side: THREE.DoubleSide })
     )
     image.visible = false
     image.userData = { type: 'expo', expo }
     holo.add(image); this.cibles.push(image)
-    this.chargerImage(expo.image, image, 1.6, 2.5)
+    this.chargerImage(expo.image, image, 1.55, 2.4)
+    s.add(holo)
 
-    if (expo.concept) {
-      const lueur = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo('rgba(70,230,255,0.55)'), blending: THREE.AdditiveBlending, depthWrite: false }))
-      lueur.scale.set(2.6, 2.6, 1)
-      holo.add(lueur)
-      const faisceau = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.75, 0.32, 1, 40, 1, true),
-        new THREE.MeshBasicMaterial({ color: 0x6ff0ff, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false })
-      )
-      s.add(faisceau)
-      faisceau.position.set(SOCLE.x, 0, SOCLE.z)
-      this.animes.push(t => {
-        const h = image.userData.hauteur || 1.5
-        image.material.uniforms.temps.value = t
-        lueur.position.copy(image.position)
-        faisceau.scale.y = image.position.y - h / 2 - SOCLE.h + 0.1
-        faisceau.position.y = SOCLE.h + faisceau.scale.y / 2
+    // Spirale d’apparition (« matérialisation »)
+    const helice = new THREE.CatmullRomCurve3(
+      Array.from({ length: 80 }, (_, i) => {
+        const a = i / 79 * Math.PI * 6, y = i / 79 * 1.9
+        return new THREE.Vector3(Math.cos(a) * 0.62, y, Math.sin(a) * 0.62)
       })
+    )
+    const spirale = new THREE.Mesh(
+      new THREE.TubeGeometry(helice, 400, 0.012, 8, false),
+      new THREE.MeshBasicMaterial({ color: couleurAnneau, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
+    )
+    spirale.position.set(SOCLE.x, haut, SOCLE.z)
+    s.add(spirale)
+    const anneaux = [0, 1].map(() => {
+      const a = new THREE.Mesh(
+        new THREE.TorusGeometry(0.66, 0.01, 8, 96),
+        new THREE.MeshBasicMaterial({ color: couleurAnneau, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
+      )
+      a.rotation.x = Math.PI / 2
+      a.position.set(SOCLE.x, haut, SOCLE.z)
+      s.add(a)
+      return a
+    })
+
+    let lueur
+    if (expo.concept) {
+      lueur = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo('rgba(70,225,255,0.45)'), blending: THREE.AdditiveBlending, depthWrite: false }))
+      lueur.scale.set(2.4, 2.4, 1)
+      holo.add(lueur)
     }
 
-    this.animes.push(t => {
+    this.points.socle = { pos: new THREE.Vector3(SOCLE.x, OEIL, SOCLE.z + 3.1), yaw: 0, pitch: 0.06 }
+
+    this.animes.push((t) => {
       const h = image.userData.hauteur || 1.5
-      image.position.y = SOCLE.h + 0.28 + h / 2 + Math.sin(t * 1.3) * 0.07
+      // Apparition : la spirale monte, l’objet se dessine
+      const a = this.apparition < 0 ? 0 : Math.min(this.apparition / 2.4, 1)
+      const visible = THREE.MathUtils.smoothstep(a, 0.35, 0.85)
+      if (image.material.uniforms) { image.material.uniforms.opacite.value = visible; image.material.uniforms.temps.value = t }
+      else image.material.opacity = visible
+      spirale.material.opacity = Math.sin(Math.min(a, 1) * Math.PI) * 0.9
+      spirale.rotation.y = t * 1.6
+      spirale.scale.y = 0.2 + a * 0.8
+      anneaux.forEach((r, i) => {
+        const k = (a * 1.6 + i * 0.35) % 1
+        r.position.y = haut + k * 1.9
+        r.material.opacity = a < 1 ? Math.sin(k * Math.PI) * 0.8 : 0
+        r.scale.setScalar(1 - k * 0.25)
+      })
+      image.position.y = haut + 0.3 + h / 2 + Math.sin(t * 1.2) * 0.06 - (1 - visible) * 0.15
       const c = this.camera.position
       holo.rotation.y = Math.atan2(c.x - holo.position.x, c.z - holo.position.z)
-      const cibleEchelle = this.survole?.expo === expo ? 1.06 : 1
-      holo.scale.setScalar(THREE.MathUtils.lerp(holo.scale.x, cibleEchelle, 0.15))
-      ombre.scale.setScalar(1 - Math.sin(t * 1.3) * 0.06)
+      const e = this.survole?.expo === expo ? 1.05 : 1
+      holo.scale.setScalar(THREE.MathUtils.lerp(holo.scale.x, e, 0.12))
+      if (lueur) { lueur.position.copy(image.position); lueur.material.opacity = visible }
+      anneau.material.color.setHex(couleurAnneau).multiplyScalar(0.85 + Math.sin(t * 2) * 0.15)
+      lueurSol.material.opacity = 0.75 + Math.sin(t * 2) * 0.2
     })
-    s.add(holo)
   }
 
   ajouterPanneau(expo, sens) {
     const s = this.scene
     const groupe = new THREE.Group()
-    groupe.position.set(sens * (X - 0.01), 2.15, -1)
+    groupe.position.set(sens * (X - 0.01), PANNEAU.y, PANNEAU.z)
     groupe.rotation.y = -sens * Math.PI / 2
 
-    const fond = new THREE.Mesh(
-      new THREE.BoxGeometry(3.4, 2.4, 0.08),
-      new THREE.MeshStandardMaterial({
-        color: expo.concept ? 0x0f2350 : BLEU,
-        roughness: 0.5,
-        emissive: expo.concept ? 0x0b5a7a : 0x000000,
-        emissiveIntensity: expo.concept ? 0.35 : 0
-      })
-    )
-    fond.position.z = 0.04
+    const tranche = new THREE.MeshStandardMaterial({ color: 0x0b1638, roughness: 0.5 })
+    const carte = facePanneau(expo)
+    const face = new THREE.MeshStandardMaterial({ map: carte, roughness: 0.55, emissive: 0xffffff, emissiveMap: carte, emissiveIntensity: 0.25 })
+    const fond = new THREE.Mesh(new THREE.BoxGeometry(PANNEAU.l, PANNEAU.h, 0.07), [tranche, tranche, tranche, tranche, face, tranche])
+    fond.position.z = 0.035
     fond.castShadow = true
     fond.userData = { type: 'expo', expo }
     groupe.add(fond); this.cibles.push(fond)
-
-    if (expo.concept) {
-      const cadre = new THREE.Mesh(
-        new THREE.PlaneGeometry(3.55, 2.55),
-        new THREE.MeshBasicMaterial({ map: halo('rgba(80,235,255,0.6)'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
-      )
-      cadre.position.z = 0.001
-      cadre.scale.set(1.25, 1.35, 1)
-      groupe.add(cadre)
-    }
 
     const image = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
       new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.04, toneMapped: false })
     )
     image.visible = false
-    image.position.set(0, 0.17, 0.09)
+    image.position.set(-0.78, 0, 0.075)
     image.userData = { type: 'expo', expo }
     groupe.add(image); this.cibles.push(image)
-    this.chargerImage(expo.image, image, 1.75, 3.0)
+    this.chargerImage(expo.image, image, 1.75, 1.75)
 
-    const legende = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.1, 0.3),
-      new THREE.MeshBasicMaterial({ map: etiquette(libelle(expo), { fond: null, couleur: '#ffffff' }), transparent: true, toneMapped: false })
-    )
-    legende.position.set(0, -0.93, 0.09)
-    legende.userData = { type: 'expo', expo }
-    groupe.add(legende); this.cibles.push(legende)
+    if (expo.concept) {
+      const lueur = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.2, 2.2),
+        new THREE.MeshBasicMaterial({ map: halo('rgba(70,225,255,0.35)'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
+      )
+      lueur.position.set(-0.78, 0, 0.072)
+      groupe.add(lueur)
+    }
+
+    this.points[sens < 0 ? 'murGauche' : 'murDroit'] = {
+      pos: new THREE.Vector3(sens * (X - 3.4), OEIL, PANNEAU.z),
+      yaw: sens < 0 ? Math.PI / 2 : -Math.PI / 2,
+      pitch: 0.03
+    }
 
     this.animes.push(() => {
-      const z = this.survole?.expo === expo ? 0.12 : 0
+      const z = this.survole?.expo === expo ? 0.1 : 0
       groupe.position.x = THREE.MathUtils.lerp(groupe.position.x, sens * (X - 0.01 - z), 0.15)
     })
     s.add(groupe)
@@ -448,16 +664,17 @@ export class MuseeScene {
       down: e => {
         if (this.pause) return
         c.setPointerCapture(e.pointerId)
-        this.glisse = { x: e.clientX, y: e.clientY, depl: 0, type: e.pointerType }
+        this.glisse = { x: e.clientX, y: e.clientY, depl: 0 }
       },
       move: e => {
         if (this.glisse) {
           const dx = e.clientX - this.glisse.x, dy = e.clientY - this.glisse.y
           this.glisse.depl += Math.abs(dx) + Math.abs(dy)
           this.glisse.x = e.clientX; this.glisse.y = e.clientY
-          const k = e.pointerType === 'touch' ? 0.006 : 0.0038
+          if (this.vol) return
+          const k = e.pointerType === 'touch' ? 0.006 : 0.0036
           this.yaw += dx * k
-          this.pitch = THREE.MathUtils.clamp(this.pitch + dy * k, -1.15, 1.15)
+          this.pitch = THREE.MathUtils.clamp(this.pitch + dy * k, -1.1, 1.1)
         } else if (e.pointerType === 'mouse') {
           this.majSurvol(e)
         }
@@ -468,10 +685,11 @@ export class MuseeScene {
         if (!g || this.pause || g.depl > 8) return
         this.clic(e)
       },
+      cancel: () => { this.glisse = null },
       key: e => {
         if (this.pause || e.target.closest?.('input, textarea, dialog')) return
         if (['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'].includes(e.code)) {
-          if (e.type === 'keydown') { this.cles.add(e.code); this.cible = null; e.preventDefault() } else this.cles.delete(e.code)
+          if (e.type === 'keydown') { this.cles.add(e.code); this.cible = null; this.vol = null; e.preventDefault() } else this.cles.delete(e.code)
         }
       },
       blur: () => this.cles.clear()
@@ -479,7 +697,7 @@ export class MuseeScene {
     c.addEventListener('pointerdown', this.ev.down)
     c.addEventListener('pointermove', this.ev.move)
     c.addEventListener('pointerup', this.ev.up)
-    c.addEventListener('pointercancel', () => { this.glisse = null })
+    c.addEventListener('pointercancel', this.ev.cancel)
     window.addEventListener('keydown', this.ev.key)
     window.addEventListener('keyup', this.ev.key)
     window.addEventListener('blur', this.ev.blur)
@@ -500,7 +718,8 @@ export class MuseeScene {
     this.canvas.style.cursor = actif ? 'pointer' : d?.type === 'sol' ? 'crosshair' : 'grab'
     this.cb.survol?.(actif ? {
       x: e.clientX, y: e.clientY,
-      texte: actif.type === 'expo' ? `${libelle(actif.expo)} — cliquer pour examiner` : 'Franchir la porte'
+      titre: actif.type === 'expo' ? actif.expo.titre : 'Franchir la porte',
+      detail: actif.type === 'expo' ? `${actif.expo.annee} · Cliquer pour examiner` : null
     } : null)
   }
 
@@ -511,9 +730,25 @@ export class MuseeScene {
     if (d.type === 'expo') this.cb.ouvrir?.(d.expo)
     else if (d.type === 'porte') this.partir(d.cible)
     else if (d.type === 'sol') {
+      this.vol = null
       this.cible = new THREE.Vector3(i.point.x, OEIL, i.point.z)
-      this.repere.position.set(i.point.x, 0.01, i.point.z)
+      this.repere.position.set(i.point.x, 0.012, i.point.z)
       this.repere.material.opacity = 1
+    }
+  }
+
+  /** Vole jusqu’à une œuvre (carrousel), puis appelle `ensuite`. */
+  allerVers(place, ensuite) {
+    const p = this.points[place]
+    if (!p) return ensuite?.()
+    let dYaw = p.yaw - this.yaw
+    dYaw = Math.atan2(Math.sin(dYaw), Math.cos(dYaw))
+    this.cible = null
+    this.vol = {
+      t: 0, duree: this.reduit ? 0.01 : 1.3,
+      dePos: this.camera.position.clone(), aPos: p.pos,
+      deYaw: this.yaw, aYaw: this.yaw + dYaw,
+      dePitch: this.pitch, aPitch: p.pitch, ensuite
     }
   }
 
@@ -530,24 +765,37 @@ export class MuseeScene {
     const t = this.horloge.elapsedTime
     const cam = this.camera
 
+    if (this.apparition >= 0) this.apparition += dt
+
     if (this.entree.t < this.entree.duree) {
       this.entree.t += dt
       const k = 1 - Math.pow(1 - Math.min(this.entree.t / this.entree.duree, 1), 3)
       cam.position.z = THREE.MathUtils.lerp(this.entree.de, this.entree.a, k)
+    } else if (this.vol) {
+      const v = this.vol
+      v.t += dt
+      const k = THREE.MathUtils.smootherstep(Math.min(v.t / v.duree, 1), 0, 1)
+      cam.position.lerpVectors(v.dePos, v.aPos, k)
+      this.yaw = THREE.MathUtils.lerp(v.deYaw, v.aYaw, k)
+      this.pitch = THREE.MathUtils.lerp(v.dePitch, v.aPitch, k)
+      if (v.t >= v.duree) { this.vol = null; v.ensuite?.() }
     } else if (!this.sortie) {
       this.deplacer(dt)
     }
 
-    if (this.cles.has('ArrowLeft')) this.yaw += dt * 1.8
-    if (this.cles.has('ArrowRight')) this.yaw -= dt * 1.8
-    cam.rotation.set(this.pitch, this.yaw, 0)
-    // Léger balancement de la marche
+    if (!this.pause) {
+      if (this.cles.has('ArrowLeft')) this.yaw += dt * 1.8
+      if (this.cles.has('ArrowRight')) this.yaw -= dt * 1.8
+    }
     const v = this.vitesse.length()
-    cam.position.y = OEIL + Math.sin(t * 9) * 0.025 * Math.min(v / 2.5, 1)
+    cam.position.y = OEIL + Math.sin(t * 8.5) * 0.022 * Math.min(v / 2.5, 1)
+    cam.rotation.set(this.pitch, this.yaw, 0)
 
     this.repere.material.opacity = Math.max(0, this.repere.material.opacity - dt * (this.cible ? 0.2 : 2))
+    this.repere.scale.setScalar(1 + Math.sin(t * 5) * 0.08)
     for (const f of this.animes) f(t)
-    this.renderer.render(this.scene, cam)
+    if (this.composer) this.composer.render()
+    else this.renderer.render(this.scene, cam)
     this.cb.position?.(cam.position.x, cam.position.z, this.yaw)
   }
 
@@ -561,15 +809,15 @@ export class MuseeScene {
     if (k.has('KeyS') || k.has('ArrowDown')) voulu.sub(avant)
     if (k.has('KeyD')) voulu.add(droite)
     if (k.has('KeyA')) voulu.sub(droite)
-    let vmax = k.has('ShiftLeft') || k.has('ShiftRight') ? 5.2 : 2.8
+    let vmax = k.has('ShiftLeft') || k.has('ShiftRight') ? 5 : 2.6
 
     if (voulu.lengthSq() === 0 && this.cible) {
       const d = new THREE.Vector3().subVectors(this.cible, this.camera.position).setY(0)
       if (d.length() < 0.15) this.cible = null
-      else { voulu.copy(d.normalize()); vmax = Math.min(2.6, d.length() * 3 + 0.6) }
+      else { voulu.copy(d.normalize()); vmax = Math.min(2.4, d.length() * 3 + 0.6) }
     }
     if (voulu.lengthSq() > 0) voulu.normalize().multiplyScalar(vmax)
-    this.vitesse.lerp(voulu, Math.min(1, dt * 9))
+    this.vitesse.lerp(voulu, Math.min(1, dt * 8))
 
     const p = this.camera.position
     p.x += this.vitesse.x * dt
@@ -579,19 +827,15 @@ export class MuseeScene {
 
   collisions(p) {
     const m = 0.45
-    const dansPorteSuiv = Math.abs(p.x - PORTE_SUIVANTE_X) < PORTE_L / 2 - 0.25
+    const dansPorteSuiv = Math.abs(p.x - PORTE_X) < PORTE_L / 2 - 0.25
     const dansPortePrec = Math.abs(p.x) < PORTE_L / 2 - 0.25
-    const zMin = dansPorteSuiv ? -Z - 1.0 : -Z + m
-    const zMax = dansPortePrec ? Z + 1.0 : Z - m
-    p.z = THREE.MathUtils.clamp(p.z, zMin, zMax)
-    if (p.z < -Z + m) p.x = THREE.MathUtils.clamp(p.x, PORTE_SUIVANTE_X - PORTE_L / 2 + 0.25, PORTE_SUIVANTE_X + PORTE_L / 2 - 0.25)
+    p.z = THREE.MathUtils.clamp(p.z, dansPorteSuiv ? -Z - 1.0 : -Z + m, dansPortePrec ? Z + 1.0 : Z - m)
+    if (p.z < -Z + m) p.x = THREE.MathUtils.clamp(p.x, PORTE_X - PORTE_L / 2 + 0.25, PORTE_X + PORTE_L / 2 - 0.25)
     else if (p.z > Z - m) p.x = THREE.MathUtils.clamp(p.x, -PORTE_L / 2 + 0.25, PORTE_L / 2 - 0.25)
     else p.x = THREE.MathUtils.clamp(p.x, -X + m, X - m)
-    // Contourner le socle
     const dx = p.x - SOCLE.x, dz = p.z - SOCLE.z, r = SOCLE.l / 2 + 0.5
     const d = Math.hypot(dx, dz)
     if (d < r) { p.x = SOCLE.x + (dx / (d || 1)) * r; p.z = SOCLE.z + (dz / (d || 1)) * r; this.cible = null }
-    // Franchir une porte
     if (p.z < -Z - 0.35) this.partir(this.portes.suivante)
     if (p.z > Z + 0.35) this.partir(this.portes.precedente)
   }
@@ -601,8 +845,10 @@ export class MuseeScene {
     const el = this.canvas.parentElement
     const w = el.clientWidth, h = el.clientHeight
     this.renderer.setSize(w, h, false)
+    this.composer?.setPixelRatio(this.renderer.getPixelRatio())
+    this.composer?.setSize(w, h)
     this.camera.aspect = w / h
-    this.camera.fov = w / h < 0.8 ? 80 : 68
+    this.camera.fov = w / h < 0.8 ? 80 : 66
     this.camera.updateProjectionMatrix()
   }
 
@@ -613,6 +859,7 @@ export class MuseeScene {
     c.removeEventListener('pointerdown', this.ev.down)
     c.removeEventListener('pointermove', this.ev.move)
     c.removeEventListener('pointerup', this.ev.up)
+    c.removeEventListener('pointercancel', this.ev.cancel)
     window.removeEventListener('keydown', this.ev.key)
     window.removeEventListener('keyup', this.ev.key)
     window.removeEventListener('blur', this.ev.blur)
@@ -622,6 +869,7 @@ export class MuseeScene {
       for (const m of ms) { m.map?.dispose(); m.uniforms?.map?.value?.dispose(); m.dispose() }
     })
     this.scene.environment?.dispose()
+    this.composer?.dispose()
     this.renderer.dispose()
   }
 }

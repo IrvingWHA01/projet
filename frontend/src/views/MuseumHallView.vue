@@ -81,20 +81,20 @@ function choisir(n) {
                 </div>
                 <small>{{ anneesDe(s) }}</small>
                 <strong>{{ s.titre }}</strong>
-                <span class="entrer">Entrer →</span>
+                <span class="entrer">Entrer dans la salle</span>
               </RouterLink>
             </div>
         </div>
       </div>
     </div>
 
-    <RouterLink class="retour" to="/">← Retour à l’accueil</RouterLink>
+    <RouterLink class="retour" to="/">Retour à l’accueil</RouterLink>
   </section>
 </template>
 
 <style scoped>
 .hall { padding-block: 50px 70px; }
-h1 { font-size: clamp(36px, 5.5vw, 64px); font-weight: 900; letter-spacing: -.05em; margin: 12px 0; }
+h1 { font-family: var(--serif); font-size: clamp(44px, 6vw, 80px); font-weight: 600; line-height: 1; color: #0f1f45; margin: 12px 0 16px; }
 .intro { color: #536278; max-width: 640px; line-height: 1.7; }
 .disposition { display: grid; grid-template-columns: 170px 1fr; gap: 34px; margin-top: 36px; align-items: start; }
 
@@ -121,21 +121,21 @@ h1 { font-size: clamp(36px, 5.5vw, 64px); font-weight: 900; letter-spacing: -.05
 .boutons button:hover { transform: scale(1.06); }
 .legende-ascenseur { font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: #536278; margin: 14px 0 0; font-weight: 800; }
 
-h2 { font-size: clamp(26px, 3.4vw, 40px); font-weight: 900; letter-spacing: -.04em; margin: 6px 0 20px; }
+h2 { font-family: var(--serif); font-size: clamp(32px, 4vw, 50px); font-weight: 600; line-height: 1.05; color: #0f1f45; margin: 6px 0 22px; }
 .salles { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }
 .salle {
   display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 12px;
-  background: #fff; border: 1px solid #d5dce5; transition: transform .25s, box-shadow .25s;
+  background: #fff; border: 1px solid #e3dccf; border-radius: 16px; transition: transform .25s, box-shadow .25s;
 }
 .salle:hover { transform: translateY(-4px); box-shadow: 0 14px 30px #14213322; }
 .vignettes {
   display: flex; justify-content: center; align-items: flex-end; gap: 6px; height: 120px; margin-bottom: 10px;
-  border-radius: 8px; background: linear-gradient(#f4f0e9, #e7dfd3); border-bottom: 6px solid #2546c2; padding: 10px;
+  border-radius: 10px; background: linear-gradient(#f6f1ea, #e8dfd2); border-bottom: 4px solid #0f1f45; padding: 10px;
 }
 .vignettes img { width: 31%; height: 100%; object-fit: contain; }
 .vignettes img.concept { filter: drop-shadow(0 0 5px #42e8ff); }
-.salle small { color: #315bea; font-weight: 800; }
-.salle strong { font-size: 18px; }
+.salle small { color: #2343c0; font-weight: 700; font-size: 12px; letter-spacing: 1.5px; }
+.salle strong { font-family: var(--serif); font-size: 24px; font-weight: 600; line-height: 1.1; color: #0f1f45; }
 .entrer { margin-top: 6px; color: #234bd4; font-weight: 700; font-size: 14px; }
 .retour { display: inline-block; margin-top: 40px; color: #234bd4; text-decoration: underline; }
 
